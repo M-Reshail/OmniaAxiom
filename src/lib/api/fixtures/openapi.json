@@ -1,0 +1,283 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PropAgent AI Backend",
+    "description": "Multi-tenant Real Estate Conversational Automation Platform Backend",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health Check",
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/memory/metrics": {
+      "get": {
+        "tags": ["memory"],
+        "summary": "Get Memory Metrics",
+        "description": "Get aggregated memory system metrics.",
+        "operationId": "get_memory_metrics_api_v1_memory_metrics_get",
+        "parameters": [
+          {
+            "name": "recent_hours",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 24,
+              "minimum": 1,
+              "maximum": 168
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResponse_MemoryMetrics_"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/memory/preferences/{tenant_id}/{sender_phone}": {
+      "get": {
+        "tags": ["memory"],
+        "summary": "Get User Preferences",
+        "operationId": "get_user_preferences_api_v1_memory_preferences__tenant_id___sender_phone__get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sender_phone",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResponse_UserPreference_"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/memory/conversations/{tenant_id}/{sender_phone}": {
+      "get": {
+        "tags": ["memory"],
+        "summary": "Get Conversation Summaries",
+        "operationId": "get_conversation_summaries_api_v1_memory_conversations__tenant_id___sender_phone__get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sender_phone",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 5,
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResponse_ConversationSummaries_"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/visits/{visit_id}.ics": {
+      "get": {
+        "tags": ["calendar"],
+        "summary": "Generate Visit Ics Feed",
+        "operationId": "generate_visit_ics_feed_api_v1_calendar_visits__visit_id__ics_get",
+        "parameters": [
+          {
+            "name": "visit_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HealthResponse": {
+        "type": "object",
+        "required": ["status", "service"],
+        "properties": {
+          "status": { "type": "string", "example": "ok" },
+          "service": { "type": "string", "example": "PropAgent AI Backend" }
+        }
+      },
+      "MemoryMetricsData": {
+        "type": "object",
+        "required": ["service", "current_metrics", "timestamp"],
+        "properties": {
+          "service": { "type": "string", "example": "hybrid_memory" },
+          "current_metrics": {
+            "type": "object",
+            "required": [
+              "tokens_recent_messages",
+              "tokens_durable_preferences",
+              "tokens_workflow_state",
+              "total_tokens",
+              "retrieval_latency_ms",
+              "preference_hits",
+              "preference_misses"
+            ],
+            "properties": {
+              "tokens_recent_messages": { "type": "integer" },
+              "tokens_durable_preferences": { "type": "integer" },
+              "tokens_workflow_state": { "type": "integer" },
+              "total_tokens": { "type": "integer" },
+              "retrieval_latency_ms": { "type": "number" },
+              "preference_hits": { "type": "integer" },
+              "preference_misses": { "type": "integer" }
+            }
+          },
+          "timestamp": { "type": "string" }
+        }
+      },
+      "StandardResponse_MemoryMetrics_": {
+        "type": "object",
+        "required": ["success"],
+        "properties": {
+          "success": { "type": "boolean" },
+          "data": { "$ref": "#/components/schemas/MemoryMetricsData" },
+          "error": { "type": ["string", "null"] },
+          "meta": { "type": ["object", "null"] }
+        }
+      },
+      "UserPreferenceData": {
+        "type": "object",
+        "required": ["tenant_id", "sender_phone"],
+        "properties": {
+          "tenant_id": { "type": "string", "format": "uuid" },
+          "sender_phone": { "type": "string" },
+          "preference": { "type": ["string", "null"] },
+          "confidence": { "type": ["number", "null"] },
+          "last_updated": { "type": ["string", "null"] },
+          "extracted_from": { "type": ["string", "null"] }
+        }
+      },
+      "StandardResponse_UserPreference_": {
+        "type": "object",
+        "required": ["success"],
+        "properties": {
+          "success": { "type": "boolean" },
+          "data": { "$ref": "#/components/schemas/UserPreferenceData" },
+          "error": { "type": ["string", "null"] },
+          "meta": { "type": ["object", "null"] }
+        }
+      },
+      "ConversationSummariesData": {
+        "type": "object",
+        "required": ["tenant_id", "sender_phone", "summaries"],
+        "properties": {
+          "tenant_id": { "type": "string", "format": "uuid" },
+          "sender_phone": { "type": "string" },
+          "summaries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "summary", "turn_count"],
+              "properties": {
+                "id": { "type": "string", "format": "uuid" },
+                "summary": { "type": "string" },
+                "turn_count": { "type": "integer" },
+                "created_at": { "type": ["string", "null"] }
+              }
+            }
+          }
+        }
+      },
+      "StandardResponse_ConversationSummaries_": {
+        "type": "object",
+        "required": ["success"],
+        "properties": {
+          "success": { "type": "boolean" },
+          "data": { "$ref": "#/components/schemas/ConversationSummariesData" },
+          "error": { "type": ["string", "null"] },
+          "meta": { "type": ["object", "null"] }
+        }
+      }
+    }
+  }
+}
+

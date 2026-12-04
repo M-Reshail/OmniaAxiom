@@ -1,0 +1,33 @@
+[
+  {
+    "id": "f101-size",
+    "tenant_id": "11111111-1111-1111-1111-111111111111",
+    "domain": "real_estate",
+    "entity_type": "property",
+    "name": "plot_size",
+    "label": "Plot Size (Marla / Kanal)",
+    "field_type": "select",
+    "is_required": true,
+    "is_system": true,
+    "options": ["5 Marla", "10 Marla", "1 Kanal", "2 Kanal"],
+    "validation_rules": {},
+    "default_value": "10 Marla",
+    "display_order": 1
+  },
+  {
+    "id": "f102-block",
+    "tenant_id": "11111111-1111-1111-1111-111111111111",
+    "domain": "real_estate",
+    "entity_type": "property",
+    "name": "block",
+    "label": "Sector / Block",
+    "field_type": "text",
+    "is_required": false,
+    "is_system": false,
+    "options": [],
+    "validation_rules": {},
+    "default_value": null,
+    "display_order": 2
+  }
+]
+

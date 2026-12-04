@@ -1,0 +1,20 @@
+{
+  "success": true,
+  "data": {
+    "domain": "real_estate",
+    "action": "search_properties",
+    "target_entity": "property",
+    "filters": {
+      "area": "DHA Phase 5",
+      "plot_size": "10 marla",
+      "max_price": 25000000
+    },
+    "provider": "ollama",
+    "latency_ms": 182.4,
+    "fallback_used": false,
+    "error": null
+  },
+  "error": null,
+  "meta": null
+}
+

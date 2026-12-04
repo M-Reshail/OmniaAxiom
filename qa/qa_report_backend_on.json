@@ -1,0 +1,7 @@
+{
+  "label": "backend_on",
+  "backendTarget": "mock_backend_port_8000 (test tooling)",
+  "consoleErrors": [],
+  "hydrationWarnings": [],
+  "timestamp": "2026-10-30T14:10:46.117Z"
+}

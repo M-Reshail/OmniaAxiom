@@ -1,0 +1,19 @@
+{
+  "success": true,
+  "data": {
+    "service": "hybrid_memory",
+    "current_metrics": {
+      "tokens_recent_messages": 142,
+      "tokens_durable_preferences": 84,
+      "tokens_workflow_state": 45,
+      "total_tokens": 271,
+      "retrieval_latency_ms": 14.2,
+      "preference_hits": 18,
+      "preference_misses": 3
+    },
+    "timestamp": "2026-10-30T11:45:00.000Z"
+  },
+  "error": null,
+  "meta": null
+}
+
