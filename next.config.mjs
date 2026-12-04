@@ -1,4 +1,6 @@
 /** @type {import('next').NextConfig} */
+const backendUrl = (process.env.BACKEND_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
+
 const nextConfig = {
   reactStrictMode: true,
   experimental: {
@@ -8,11 +10,11 @@ const nextConfig = {
     return [
       {
         source: "/api/backend/:path*",
-        destination: "http://127.0.0.1:8000/api/:path*",
+        destination: `${backendUrl}/api/:path*`,
       },
       {
         source: "/backend-health",
-        destination: "http://127.0.0.1:8000/health",
+        destination: `${backendUrl}/health`,
       },
     ];
   },
