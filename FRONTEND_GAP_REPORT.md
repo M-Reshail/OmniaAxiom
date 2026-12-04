@@ -2,7 +2,7 @@
 
 **Document Version:** 2.0.0  
 **Updated:** 2026-11-28  
-**Workspace:** `d:\OmniAxiom\PropAgent-AI\frontend/` (compared against read-only `backend/`)
+**Workspace:** `d:\OmniAxiom\frontend/` (compared against read-only `backend/`)
 
 ---
 

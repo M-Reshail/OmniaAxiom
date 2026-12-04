@@ -2,7 +2,7 @@
 
 **Document Version:** 2.0.0  
 **Updated:** 2026-11-28 (Synced to backend `main@e96f9b9`)  
-**Workspace:** `d:\OmniAxiom\PropAgent-AI`  
+**Workspace:** `d:\OmniAxiom`  
 **Target Backend:** FastAPI (`backend/`) — Strictly Read-Only from Frontend Scope
 
 ---

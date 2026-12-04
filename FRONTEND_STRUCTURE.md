@@ -130,7 +130,7 @@ frontend/
 ## 🚀 3. Quick Run Commands
 
 ```powershell
-cd d:\OmniAxiom\PropAgent-AI\frontend
+cd d:\OmniAxiom\frontend
 
 # Development server (http://localhost:3000)
 npm run dev
