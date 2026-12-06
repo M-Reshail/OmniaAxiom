@@ -104,10 +104,6 @@ export default function DocumentsPage() {
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary">
             Knowledge Documents & Vector Chunks
           </h1>
-          <p className="text-xs sm:text-sm text-text-secondary mt-1">
-            Manage legal documents, project bylaws, and FAQs indexed for semantic retrieval. Backend
-            currently indexes property vectors automatically via Qdrant worker.
-          </p>
         </div>
 
         <button

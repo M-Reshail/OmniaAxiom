@@ -64,9 +64,6 @@ export default function MonitoringPage() {
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary">
             AI Inference & Hybrid Memory Diagnostics
           </h1>
-          <p className="text-xs sm:text-sm text-text-secondary mt-1">
-            Real-time telemetry across the inference pipeline and hybrid context layers (Redis/PostgreSQL).
-          </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -137,9 +134,6 @@ export default function MonitoringPage() {
               </h2>
               <SourceBadge status={memorySource} size="sm" />
             </div>
-            <p className="text-xs text-text-secondary mt-0.5">
-              Live token budgeting from <code>/api/v1/memory/metrics</code> across three context tiers.
-            </p>
           </div>
 
           <div className="text-xs font-mono font-bold text-text-primary">
@@ -234,9 +228,6 @@ export default function MonitoringPage() {
             <Server className="w-4 h-4 text-theme-accent" />
             <span>Infrastructure Connectivity Matrix</span>
           </h2>
-          <p className="text-xs text-text-secondary mt-0.5">
-            Real health probes vs unexposed backend subsystems.
-          </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">

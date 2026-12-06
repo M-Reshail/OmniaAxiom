@@ -55,7 +55,7 @@ export default function CalendarPage() {
     showToast({
       type: "success",
       title: "Calendar File Downloaded",
-      message: "RFC 5545 .ics file saved.",
+      message: "Calendar .ics file saved.",
     });
   };
 
@@ -65,17 +65,13 @@ export default function CalendarPage() {
       <div>
         <div className="flex items-center gap-2 mb-1">
           <span className="text-xs font-bold uppercase tracking-wider text-theme-accent">
-            Calendar & RFC 5545 Sync
+            Calendar Sync
           </span>
           <SourceBadge status={isDemoMode ? "Demo" : "Live"} size="sm" />
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary">
           Calendar Sync & Signed .ics Invites
         </h1>
-        <p className="text-xs sm:text-sm text-text-secondary mt-1">
-          Download RFC 5545 calendar events from the mounted{" "}
-          <code>/api/v1/calendar/bookings/&#123;token&#125;.ics</code> endpoint.
-        </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -87,9 +83,6 @@ export default function CalendarPage() {
                 <FileText className="w-4 h-4 text-theme-accent" />
                 <span>Booking .ics Token Fetcher</span>
               </h2>
-              <p className="text-xs text-text-secondary mt-0.5">
-                WhatsApp confirmation messages embed an HMAC-signed expiring token for each booking.
-              </p>
             </div>
             <SourceBadge status={isDemoMode ? "Demo" : "Live"} size="sm" />
           </div>
@@ -97,7 +90,7 @@ export default function CalendarPage() {
           <form onSubmit={handleFetchIcs} className="flex flex-col sm:flex-row gap-2 text-xs">
             <input
               type="text"
-              placeholder="Paste HMAC-signed booking token..."
+              placeholder="Paste booking token..."
               value={tokenInput}
               onChange={(e) => setTokenInput(e.target.value)}
               className="flex-1 px-3 py-2 rounded-xl border border-theme-border bg-theme-page text-text-primary font-mono focus:outline-none focus:border-theme-accent"
@@ -113,7 +106,7 @@ export default function CalendarPage() {
 
           {isIcsLoading && (
             <div className="p-4 rounded-xl border border-theme-border bg-theme-page text-xs text-text-secondary">
-              Fetching RFC 5545 calendar payload...
+              Fetching calendar payload...
             </div>
           )}
 
@@ -171,12 +164,6 @@ export default function CalendarPage() {
               </h2>
               <SourceBadge status="Not exposed by backend" size="sm" />
             </div>
-
-            <p className="text-text-secondary leading-relaxed">
-              Backend Celery workers synchronize confirmed bookings automatically when{" "}
-              <code>Tenant.google_calendar_refresh_token</code> is configured. Web OAuth setup
-              endpoints are not exposed in REST API yet.
-            </p>
 
             <div className="p-3 rounded-xl border border-theme-border bg-theme-page space-y-1.5 font-mono text-[11px]">
               <div className="flex justify-between">

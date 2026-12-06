@@ -56,10 +56,6 @@ export default function DashboardPage() {
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary font-urbanist">
             OmniAxiom Mission Control
           </h1>
-          <p className="text-xs sm:text-sm text-text-secondary mt-1">
-            Centralized control plane for multi-tenant conversational AI agents
-            and business workflows.
-          </p>
         </div>
 
         {/* Action Buttons */}
@@ -127,7 +123,7 @@ export default function DashboardPage() {
         <StatCard
           title="Tenant Property Inventory"
           value={`${properties.length} Listings`}
-          change={propertiesSource === "Live" ? "PostgreSQL RLS" : "Demo Catalog"}
+          change={propertiesSource === "Live" ? "Live Catalog" : "Demo Catalog"}
           changeType="positive"
           subtitle="Draft, Available, Reserved, Sold"
           icon={Building2}
@@ -136,9 +132,9 @@ export default function DashboardPage() {
         <StatCard
           title="Dynamic Schema Fields"
           value={`${fields.length} Slots`}
-          change={fieldsSource === "Live" ? "/api/v1/fields" : "Simulated"}
+          change={fieldsSource === "Live" ? "Active Schema" : "Simulated"}
           changeType="neutral"
-          subtitle="JSONB + System Attributes"
+          subtitle="Custom + System Attributes"
           icon={Layers}
           badge={fieldsSource}
         />
@@ -147,7 +143,6 @@ export default function DashboardPage() {
           value={memory ? `${memory.retrievalLatencyMs.toFixed(1)} ms` : "—"}
           change={memory ? `${memory.totalTokens} tokens` : "Hybrid Memory"}
           changeType="positive"
-          subtitle="Redis + Postgres Context"
           icon={Zap}
           badge={memorySource}
         />
@@ -156,7 +151,6 @@ export default function DashboardPage() {
           value={(dashboard?.monthlyConversations ?? 3020).toLocaleString()}
           change={`${dashboard?.activeAgentsCount ?? 4} Configured Agents`}
           changeType="neutral"
-          subtitle="Aggregate not exposed by backend"
           icon={Bot}
           badge={dashboard?.source || "Demo"}
         />

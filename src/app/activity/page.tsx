@@ -59,10 +59,6 @@ export default function ActivityPage() {
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary">
           Platform Activity & Transaction Logs
         </h1>
-        <p className="text-xs sm:text-sm text-text-secondary mt-1">
-          Complete transparent log of all WhatsApp inbound commands, AI
-          intent extractions, MCP tool calls, and database updates.
-        </p>
       </div>
 
       {/* Filter and Search Bar */}

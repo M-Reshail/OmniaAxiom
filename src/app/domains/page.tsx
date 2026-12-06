@@ -54,7 +54,7 @@ const DOMAIN_METAS: DomainMetaDef[] = [
     supported_workflows: [
       "Property Inventory Addition & Price Updates",
       "Parameter Extraction (Marla, Block, Price, Sector)",
-      "Site Visit Scheduling with Dealers via RFC 5545",
+      "Site Visit Scheduling with Dealers",
       "Buyer Preference Memory & Intent Recall",
     ],
     sample_prompt_urdu: "5 marla plot DHA phase 5 mein add karo, demand 1.5 crore.",
@@ -319,10 +319,6 @@ export default function DomainsPage() {
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary">
           Domain Verticals & Dynamic Schema Registry
         </h1>
-        <p className="text-xs sm:text-sm text-text-secondary mt-1">
-          Every vertical implements the <code>BaseDomain</code> contract with tenant-scoped custom
-          JSONB fields managed via <code>/api/v1/fields</code>.
-        </p>
       </div>
 
       {/* Domain Cards Row */}
@@ -463,9 +459,6 @@ export default function DomainsPage() {
                 </h2>
                 <SourceBadge status={fieldsSource} size="sm" />
               </div>
-              <p className="text-xs text-text-secondary mt-0.5">
-                Dynamic fields are stored in PostgreSQL JSONB without altering tables.
-              </p>
             </div>
 
             <button
@@ -572,7 +565,7 @@ export default function DomainsPage() {
                               <Lock className="w-3 h-3" /> System
                             </span>
                           ) : (
-                            "JSONB Slot"
+                            "Custom Slot"
                           )}
                         </td>
                         <td className="px-3 py-2.5 text-right">

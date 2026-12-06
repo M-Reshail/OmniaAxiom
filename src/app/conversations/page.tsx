@@ -96,16 +96,6 @@ export default function ConversationsPage() {
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary">
             WhatsApp Live Conversations & SLM Inspector
           </h1>
-          <p className="text-xs sm:text-sm text-text-secondary mt-1">
-            Real-time conversational streaming over WhatsApp Cloud API with
-            bilingual extraction in Roman Urdu & English.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-text-secondary bg-theme-secondary/40 border border-theme-border px-3 py-1 rounded-xl">
-            Webhook: <code>/api/v1/webhooks/whatsapp</code>
-          </span>
         </div>
       </div>
 
@@ -248,7 +238,7 @@ export default function ConversationsPage() {
             </div>
 
             {/* Reply Input Box */}
-            <form onSubmit={handleSendReply} className="p-3 border-t border-theme-border bg-theme-card space-y-1.5">
+            <form onSubmit={handleSendReply} className="p-3 border-t border-theme-border bg-theme-card">
               <div className="flex gap-2">
                 <input
                   type="text"
@@ -264,9 +254,6 @@ export default function ConversationsPage() {
                   <Send className="w-3.5 h-3.5" />
                   <span>Simulate</span>
                 </button>
-              </div>
-              <div className="text-[10px] text-text-secondary">
-                Conversations stream &amp; manual reply REST endpoints are not exposed by backend yet; replies update local preview state only.
               </div>
             </form>
           </div>

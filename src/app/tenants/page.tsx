@@ -190,11 +190,6 @@ export default function TenantsPage() {
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary">
             Business Organizations &amp; Workspaces
           </h1>
-          <p className="text-xs sm:text-sm text-text-secondary mt-1">
-            {isAuthenticated
-              ? "Manage and switch across your authenticated workspaces via POST /api/v1/workspaces and POST /api/v1/auth/refresh."
-              : "OmniAxiom isolates every conversation, inventory item, and webhook per tenant. Sign in to create or switch live workspaces."}
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -551,7 +546,7 @@ export default function TenantsPage() {
           {!account?.full_name && (
             <div>
               <label className="block font-semibold text-text-primary mb-1">
-                Your Full Name (required once via <code>/auth/me/profile</code>)
+                Your Full Name
               </label>
               <input
                 type="text"
@@ -581,7 +576,7 @@ export default function TenantsPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block font-semibold text-text-primary mb-1">
-                Domain (<code>GET /api/v1/domains</code>)
+                Domain
               </label>
               <select
                 value={wsDomain}

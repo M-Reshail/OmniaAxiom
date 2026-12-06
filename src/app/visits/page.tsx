@@ -180,7 +180,7 @@ export default function VisitsPage() {
       showToast({
         type: "info",
         title: "Demo .ics Downloaded",
-        message: "Generated sample RFC 5545 invite (live bookings use signed tokens on /calendar).",
+        message: "Generated sample calendar invite.",
       });
     } catch {
       showToast({ type: "error", title: "Download Failed" });
@@ -221,10 +221,6 @@ export default function VisitsPage() {
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary">
             Site Visits & Dealer Schedule
           </h1>
-          <p className="text-xs sm:text-sm text-text-secondary mt-1">
-            Operational preview for buyer site visits, dealer assignment, and rescheduling. Live
-            bookings currently execute over WhatsApp &amp; MCP tools.
-          </p>
         </div>
 
         <div className="flex items-center gap-1.5 p-1 rounded-xl border border-theme-border bg-theme-card self-start">

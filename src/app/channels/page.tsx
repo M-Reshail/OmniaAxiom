@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { useChannelConfig, useUpdateChannelConfig } from "../../lib/api/channels/hooks";
@@ -94,10 +93,6 @@ export default function ChannelsPage() {
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary">
             WhatsApp Channels & Webhook Onboarding
           </h1>
-          <p className="text-xs sm:text-sm text-text-secondary mt-1">
-            Configure your agency&apos;s WhatsApp Business number (live via{" "}
-            <code>/api/v1/auth/tenant/whatsapp-number</code>) and inspect Meta Cloud API webhook settings.
-          </p>
         </div>
 
         {isAuthenticated && (
@@ -178,7 +173,7 @@ export default function ChannelsPage() {
 
             <div>
               <span className="block font-semibold text-text-primary mb-1">
-                Callback URL (Mounted in Backend)
+                Callback URL
               </span>
               <div className="flex items-center gap-2">
                 <code className="flex-1 p-2.5 rounded-xl border border-theme-border bg-theme-page font-mono text-[11px] break-all">
@@ -199,15 +194,6 @@ export default function ChannelsPage() {
               </div>
             </div>
 
-            <div className="p-3 rounded-xl border border-theme-border bg-theme-page space-y-1.5">
-              <div className="font-bold text-text-primary">Security Requirements Enforced:</div>
-              <ul className="space-y-1 text-text-secondary">
-                <li>• Mandatory <code>X-Hub-Signature-256</code> HMAC verification</li>
-                <li>• 24h Redis <code>wamid</code> deduplication + 3s turn debounce</li>
-                <li>• <code>GET /api/v1/webhooks/whatsapp</code> Meta challenge verification</li>
-              </ul>
-            </div>
-
             <div className="p-3 rounded-xl border border-theme-warning/40 bg-theme-warning/10 flex items-start gap-2 text-[11px] text-text-primary">
               <AlertTriangle className="w-4 h-4 text-theme-warning shrink-0 mt-0.5" />
               <span>
@@ -217,7 +203,7 @@ export default function ChannelsPage() {
             </div>
           </div>
 
-          {/* WABA Credentials Card (Demo Adapter unless /api/v1/channels exposed) */}
+          {/* WABA Credentials Card */}
           <div className="lg:col-span-7 p-5 rounded-2xl border border-theme-border bg-theme-card shadow-sm space-y-4 text-xs">
             <div className="flex items-center justify-between border-b border-theme-border pb-3">
               <div>
@@ -225,14 +211,6 @@ export default function ChannelsPage() {
                   <KeyRound className="w-4 h-4 text-theme-accent" />
                   <span>WABA &amp; Meta App Credentials</span>
                 </h2>
-                <p className="text-[11px] text-text-secondary mt-0.5">
-                  Full WABA secret rotation endpoints (<code>/api/v1/channels</code>) are not exposed yet;
-                  Meta Phone Number IDs are bound by platform staff via{" "}
-                  <Link href="/admin" className="text-theme-accent underline font-semibold">
-                    Platform Admin
-                  </Link>{" "}
-                  (<code>PUT /api/v1/admin/workspaces/&#123;tenant_id&#125;/whatsapp-channel</code>).
-                </p>
               </div>
               <SourceBadge status={channel?.source || "Demo"} size="sm" />
             </div>

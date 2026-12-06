@@ -475,9 +475,6 @@ export default function InventoryPage() {
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary">
             Inventory & Entity Management
           </h1>
-          <p className="text-xs sm:text-sm text-text-secondary mt-1">
-            Schema-driven property CRUD synchronized with PostgreSQL relational columns & JSONB custom fields.
-          </p>
         </div>
 
         {domainView === "real_estate" && (
@@ -961,7 +958,7 @@ export default function InventoryPage() {
           {customSchemaFields.length > 0 && (
             <div className="pt-3 border-t border-theme-border space-y-3">
               <div className="text-[11px] font-bold uppercase tracking-wider text-theme-accent">
-                Dynamic Schema Fields (JSONB)
+                Dynamic Schema Fields
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {customSchemaFields.map((field) => renderDynamicFieldInput(field))}
@@ -1046,7 +1043,7 @@ export default function InventoryPage() {
 
             <div className="p-3 rounded-xl border border-theme-border bg-theme-page">
               <div className="text-[10px] uppercase text-text-secondary mb-2">
-                Custom Attributes (JSONB)
+                Custom Attributes
               </div>
               {Object.keys(viewingProperty.custom_fields || {}).length === 0 ? (
                 <div className="text-text-secondary">No custom attributes recorded.</div>

@@ -41,11 +41,6 @@ export default function AgentsPage() {
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary">
           Autonomous AI Agents & Execution Engines
         </h1>
-        <p className="text-xs sm:text-sm text-text-secondary mt-1">
-          OmniAxiom pairs asymmetric agent personas: high-entropy conversational
-          SLMs for customers, and zero-cost deterministic FSMs for transactional
-          operators.
-        </p>
       </div>
 
       {/* Filter Tabs */}

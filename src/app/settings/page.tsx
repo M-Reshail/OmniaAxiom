@@ -58,7 +58,7 @@ export default function SettingsPage() {
       showToast({
         type: "success",
         title: "Profile Updated",
-        message: "Account display name saved via /api/v1/auth/me/profile.",
+        message: "Account display name updated.",
       });
     } catch (err: any) {
       showToast({
@@ -116,9 +116,6 @@ export default function SettingsPage() {
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary">
           Platform &amp; Account Settings
         </h1>
-        <p className="text-xs sm:text-sm text-text-secondary mt-1">
-          Manage appearance tokens, API integration mode, and authenticated owner security.
-        </p>
       </div>
 
       {/* Owner Account & Security Panel (Live when authenticated) */}
@@ -129,10 +126,6 @@ export default function SettingsPage() {
               <ShieldCheck className="w-4 h-4 text-theme-accent" />
               <span>Owner Account &amp; WhatsApp Dealer Identity</span>
             </h2>
-            <p className="text-xs text-text-secondary">
-              Managed via <code>/api/v1/auth/me/phone</code> and{" "}
-              <code>/api/v1/auth/tenant/whatsapp-number</code>.
-            </p>
           </div>
           <SourceBadge status={isAuthenticated ? "Live" : "Demo"} size="sm" />
         </div>
@@ -270,7 +263,7 @@ export default function SettingsPage() {
         {isAuthenticated && (requirementsData?.requirements?.length ?? 0) > 0 && (
           <div className="p-4 rounded-xl border border-theme-border bg-theme-page space-y-2.5 text-xs">
             <div className="font-bold text-text-primary">
-              Workspace Requirements &amp; Quota Readiness (<code>/api/v1/auth/me/requirements</code>)
+              Workspace Requirements &amp; Quota Readiness
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
                 {requirementsData!.requirements.map((req) => (
@@ -455,31 +448,22 @@ export default function SettingsPage() {
           </div>
 
           <div className="space-y-4 text-xs">
-            <div className="p-3.5 rounded-xl bg-theme-page border border-theme-border space-y-2">
+            <div className="p-3.5 rounded-xl bg-theme-page border border-theme-border">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-text-primary">
-                  FastAPI Health Status:
+                  Backend Connection Status:
                 </span>
                 {backendReachable ? (
                   <span className="text-theme-success font-bold flex items-center gap-1">
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    Connected (Port 8000)
+                    Connected
                   </span>
                 ) : (
                   <span className="text-theme-warning font-bold flex items-center gap-1">
                     <AlertTriangle className="w-3.5 h-3.5" />
-                    Offline (Localhost:8000)
+                    Offline
                   </span>
                 )}
-              </div>
-
-              <div className="text-text-secondary text-[11px] leading-relaxed">
-                When the backend server (<code>uvicorn backend.main:app</code>) is
-                running and you are signed in, mounted endpoints (<code>/auth</code>,{" "}
-                <code>/workspaces</code>, <code>/workspace/numbers</code>,{" "}
-                <code>/workspace/verification</code>, <code>/domains</code>,{" "}
-                <code>/approvals</code>, <code>/fields</code>, <code>/properties</code>,{" "}
-                <code>/memory</code>, <code>/calendar</code>) route live through Next.js rewrites to port 8000.
               </div>
             </div>
 
@@ -489,7 +473,7 @@ export default function SettingsPage() {
                   Data Simulation Mode
                 </span>
                 <span className="text-[11px] text-text-secondary">
-                  Controls mounted endpoints (requires sign-in for Live API)
+                  Switch between Demo data and Live API (requires sign-in)
                 </span>
               </div>
 
@@ -506,8 +490,6 @@ export default function SettingsPage() {
             </div>
 
             <div className="space-y-1 font-mono text-[11px] text-text-secondary">
-              <div>• Proxy Path: /api/backend/v1/* → http://localhost:8000/api/v1/*</div>
-              <div>• Webhook Inbound: http://localhost:8000/api/v1/webhooks/whatsapp</div>
               <div>• Current Tenant: {activeTenant.name} ({activeTenant.id})</div>
               <div>
                 • Staff Operations:{" "}

@@ -93,10 +93,6 @@ export default function ApprovalsPage() {
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary">
             Human-in-the-Loop Approvals Queue
           </h1>
-          <p className="text-xs sm:text-sm text-text-secondary mt-1">
-            Review agent-proposed listing creations, updates, and deletions via{" "}
-            <code>GET /api/v1/approvals</code> or WhatsApp approval codes.
-          </p>
         </div>
 
         <div className="px-4 py-2 rounded-xl border border-theme-border bg-theme-card text-xs font-semibold flex items-center gap-2 self-start">

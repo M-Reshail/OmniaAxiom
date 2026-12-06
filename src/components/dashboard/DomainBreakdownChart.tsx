@@ -29,9 +29,6 @@ export function DomainBreakdownChart() {
           <h3 className="text-sm font-bold text-text-primary font-urbanist">
             Multi-Domain Workload Distribution
           </h3>
-          <p className="text-xs text-text-secondary">
-            Active and preview domain verticals on the OmniAxiom engine
-          </p>
         </div>
         <SourceBadge status={dashboard?.source || "Demo"} size="sm" />
       </div>

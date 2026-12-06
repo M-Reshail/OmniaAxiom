@@ -129,10 +129,6 @@ export default function DiagnosticsPage() {
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary">
           Diagnostics, Buyer Memory & SLM Playground
         </h1>
-        <p className="text-xs sm:text-sm text-text-secondary mt-1">
-          Inspect durable buyer preferences and archived conversation summaries via{" "}
-          <code>/api/v1/memory/*</code>, and test Roman Urdu parameter extraction.
-        </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -304,18 +300,8 @@ export default function DiagnosticsPage() {
                 <Terminal className="w-4 h-4 text-theme-accent" />
                 <span>SLM Intent Extraction Sandbox</span>
               </h2>
-              <p className="text-xs text-text-secondary mt-0.5">
-                Target contract: <code>POST /api/v1/intent/extract</code>
-              </p>
             </div>
             <SourceBadge status="Not exposed by backend" size="sm" />
-          </div>
-
-          <div className="p-3 rounded-xl border border-theme-border bg-theme-secondary/20 text-[11px] text-text-secondary leading-relaxed">
-            <strong>Note:</strong> <code>intent.py</code> is unmounted in backend <code>main</code>{" "}
-            and removed as dead code in Phase 2 (<code>A11</code>), so this playground runs against
-            the local Roman Urdu simulation adapter unless enabled via{" "}
-            <code>NEXT_PUBLIC_USE_MOCK_INTENT=false</code>.
           </div>
 
           <form onSubmit={handleRunExtraction} className="space-y-3 text-xs">

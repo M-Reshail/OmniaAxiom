@@ -538,7 +538,7 @@ export default function LoginPage() {
                     />
                   </div>
                   <p className="text-[11px] text-text-secondary mt-1.5">
-                    Passwordless WhatsApp verification via <code>POST /api/v1/auth/start</code>. New numbers automatically create an account.
+                    Passwordless WhatsApp verification. New numbers automatically create an account.
                   </p>
                 </div>
 
@@ -662,10 +662,6 @@ export default function LoginPage() {
             </button>
           </div>
         </div>
-      </div>
-
-      <div className="text-center text-[11px] text-text-secondary">
-        JWT Bearer authentication with tenant-scoped PostgreSQL RLS
       </div>
     </div>
   );

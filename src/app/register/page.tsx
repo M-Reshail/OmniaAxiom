@@ -181,7 +181,7 @@ export default function RegisterPage() {
               </div>
               <div className="sm:col-span-2">
                 <label className="block font-semibold text-text-primary mb-1">
-                  Business Vertical (<code>GET /api/v1/domains</code>)
+                  Business Vertical
                 </label>
                 <select
                   value={selectedDomain}

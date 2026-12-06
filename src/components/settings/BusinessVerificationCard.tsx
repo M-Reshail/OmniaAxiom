@@ -112,21 +112,11 @@ export function BusinessVerificationCard() {
           <p className="text-xs text-text-secondary">
             Unverified workspaces allow <strong>20 active items</strong> and{" "}
             <strong>3 operator numbers</strong>. Verification lifts limits to{" "}
-            <strong>500 items</strong> and <strong>10 numbers</strong> via{" "}
-            <code>/api/v1/workspace/verification</code>.
+            <strong>500 items</strong> and <strong>10 numbers</strong>.
           </p>
         </div>
         <SourceBadge status={verification?.source || "Demo"} size="sm" />
       </div>
-
-      {verification?.source === "Not exposed by backend" && (
-        <div className="p-3 rounded-xl border border-theme-warning/30 bg-theme-warning/10 text-text-secondary">
-          <strong className="text-text-primary">Verification Route Unavailable:</strong>{" "}
-          <code>/api/v1/workspace/verification</code> returned 404/501. Ensure the backend has
-          applied Alembic migrations (<code>alembic upgrade head</code>) and configured{" "}
-          <code>PII_ENCRYPTION_KEY</code>.
-        </div>
-      )}
 
       {isLoading ? (
         <div className="text-text-secondary">Loading verification status...</div>

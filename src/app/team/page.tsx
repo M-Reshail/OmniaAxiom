@@ -165,13 +165,6 @@ export default function TeamPage() {
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary">
             Team &amp; Operator Numbers
           </h1>
-          <p className="text-xs sm:text-sm text-text-secondary mt-1">
-            {isLiveNumbers
-              ? "Invite owners and agents to join this workspace on WhatsApp with JOIN <code> via /api/v1/workspace/numbers."
-              : sourceStatus === "Not exposed by backend"
-              ? "Operator numbers endpoint (/api/v1/workspace/numbers) returned 404/501; run backend migrations (alembic upgrade head) to switch live."
-              : "WhatsApp incoming messages classify users as owners, agents, or buyers by normalized phone number."}
-          </p>
         </div>
 
         <button

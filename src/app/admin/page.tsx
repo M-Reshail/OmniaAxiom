@@ -179,9 +179,6 @@ export default function PlatformAdminPage() {
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary">
             CNIC Review &amp; Channel Provisioning
           </h1>
-          <p className="text-xs sm:text-sm text-text-secondary mt-1">
-            Requires <code>accounts.is_platform_admin</code> (<code>scripts/admin/grant_platform_admin.py</code>).
-          </p>
         </div>
       </div>
 
@@ -204,10 +201,9 @@ export default function PlatformAdminPage() {
         <div className="p-6 rounded-2xl border border-theme-warning/40 bg-theme-warning/10 text-xs flex items-start gap-3">
           <ShieldAlert className="w-5 h-5 text-theme-warning shrink-0 mt-0.5" />
           <div>
-            <div className="font-bold text-text-primary">Platform Staff Only (403 PLATFORM_ADMIN_REQUIRED)</div>
+            <div className="font-bold text-text-primary">Platform Staff Only</div>
             <p className="text-text-secondary mt-1">
-              Your signed-in account does not have platform-admin privileges. Staff accounts are
-              marked with <code>python -m scripts.admin.grant_platform_admin</code> on the backend.
+              Your signed-in account does not have platform-admin privileges.
             </p>
           </div>
         </div>
@@ -219,12 +215,8 @@ export default function PlatformAdminPage() {
               <div>
                 <h2 className="text-base font-bold text-text-primary flex items-center gap-2">
                   <Radio className="w-4 h-4 text-theme-accent" />
-                  <span>Bind Meta WhatsApp Phone Number ID (S4)</span>
+                  <span>Bind Meta WhatsApp Phone Number ID</span>
                 </h2>
-                <p className="text-text-secondary mt-0.5">
-                  Routes inbound webhook traffic via{" "}
-                  <code>PUT /api/v1/admin/workspaces/&#123;tenant_id&#125;/whatsapp-channel</code>.
-                </p>
               </div>
               <SourceBadge status="Live" size="sm" />
             </div>
