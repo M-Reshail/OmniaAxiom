@@ -1,4 +1,4 @@
-import { backendFetch } from "../client";
+import { backendFetch, backendFetchEnvelope } from "../client";
 import {
   ApprovalItem,
   BackendApprovalDecisionResponse,
@@ -31,12 +31,23 @@ export async function decideApprovalReal(
   _notes?: string
 ): Promise<BackendApprovalDecisionResponse> {
   const action = decision === "approved" ? "approve" : "reject";
-  const data = await backendFetch<any>(
+  const env = await backendFetchEnvelope<any>(
     `/api/v1/approvals/${encodeURIComponent(approvalCode)}/${action}`,
     {
       method: "POST",
     }
   );
-  return BackendApprovalDecisionResponseSchema.parse(data);
+  const raw = env.data && typeof env.data === "object" ? env.data : {};
+  const outcome =
+    raw.decision ??
+    raw.status ??
+    (decision === "approved" ? "approved" : "rejected");
+
+  return BackendApprovalDecisionResponseSchema.parse({
+    status: outcome,
+    decision: outcome,
+    code: raw.code ?? approvalCode,
+    message: raw.message || env.message || `Proposal ${outcome}.`,
+  });
 }
 

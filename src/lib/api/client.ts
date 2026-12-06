@@ -20,6 +20,28 @@ export interface ApiResponse<T> {
     request_id?: string;
     tenant_id?: string;
     timestamp?: string;
+    total?: number;
+    pagination?: PaginationMeta;
+  };
+}
+
+export interface PaginationMeta {
+  limit: number;
+  offset: number;
+  total: number;
+  has_more: boolean;
+}
+
+export interface EnvelopeResult<T> {
+  data: T;
+  message: string;
+  meta: {
+    request_id?: string;
+    tenant_id?: string;
+    timestamp?: string;
+    total?: number;
+    pagination?: PaginationMeta;
+    [key: string]: any;
   };
 }
 
@@ -31,7 +53,16 @@ export const AUTH_UPDATED_EVENT = "omniaxiom:auth-updated";
 export const AUTH_EXPIRED_EVENT = "omniaxiom:auth-expired";
 
 const MOUNTED_PUBLIC_RESOURCES = new Set(["health", "calendar", "auth", "domains"]);
-const MOUNTED_AUTH_RESOURCES = new Set(["memory", "fields", "properties", "approvals", "workspaces"]);
+const MOUNTED_AUTH_RESOURCES = new Set([
+  "memory",
+  "fields",
+  "properties",
+  "approvals",
+  "workspaces",
+  "numbers",
+  "verification",
+  "admin",
+]);
 
 const DEFAULT_MOCKS: Record<string, boolean> = {
   health: false,
@@ -43,6 +74,9 @@ const DEFAULT_MOCKS: Record<string, boolean> = {
   properties: false,
   approvals: false,
   workspaces: false,
+  numbers: false,
+  verification: false,
+  admin: false,
   intent: true,
   dashboard: true,
   tenants: true,
@@ -204,9 +238,10 @@ export function setTenantId(tenantId: string): void {
 
 /**
  * Normalizes different backend response shapes:
- * 1. Envelope: { success: true, data: T, meta?: ... }
- * 2. Raw JSON: Array [ ... ] or Object { ... }
- * 3. Text MIME: text/calendar, text/plain
+ * 1. Phase 2 Envelope: { status: "success" | "error", message, data: T, meta?, error? }
+ * 2. Legacy StandardResponse: { success: boolean, data?: T, error?, meta? }
+ * 3. Raw JSON: Array [ ... ] or Object { ... }
+ * 4. Text MIME: text/calendar, text/plain
  */
 export function unwrap<T>(payload: any): T {
   if (payload === null || payload === undefined) {
@@ -217,12 +252,28 @@ export function unwrap<T>(payload: any): T {
     return payload as unknown as T;
   }
 
+  // Phase 2 Envelope
+  if (typeof payload === "object" && payload.status === "success" && "data" in payload) {
+    return payload.data as T;
+  }
+
+  if (typeof payload === "object" && payload.status === "error" && "error" in payload) {
+    const msg = payload.message || "Backend request failed";
+    const err = new Error(msg);
+    (err as any).error_code = payload.error?.code;
+    (err as any).details = payload.error?.details;
+    (err as any).data = payload.error;
+    (err as any).meta = payload.meta;
+    throw err;
+  }
+
+  // Legacy StandardResponse / { success: true, message: "..." }
   if (typeof payload === "object" && "success" in payload && !("id" in payload && !("data" in payload))) {
-    // Allow simple { success: true, message: "..." } delete payloads without a data property
     if (!("data" in payload)) {
       if (!payload.success) {
         const msg = payload.error || payload.message || "Backend request failed";
         const err = new Error(msg);
+        if (payload.error_code) (err as any).error_code = payload.error_code;
         (err as any).meta = payload.meta;
         throw err;
       }
@@ -232,6 +283,7 @@ export function unwrap<T>(payload: any): T {
     if (!payload.success) {
       const msg = payload.error || "Backend request failed";
       const err = new Error(msg);
+      if (payload.error_code) (err as any).error_code = payload.error_code;
       (err as any).meta = payload.meta;
       throw err;
     }
@@ -239,6 +291,43 @@ export function unwrap<T>(payload: any): T {
   }
 
   return payload as T;
+}
+
+export function unwrapEnvelope<T>(payload: any): EnvelopeResult<T> {
+  if (
+    payload &&
+    typeof payload === "object" &&
+    payload.status === "success" &&
+    "data" in payload
+  ) {
+    return {
+      data: payload.data as T,
+      message: typeof payload.message === "string" ? payload.message : "",
+      meta: payload.meta && typeof payload.meta === "object" ? payload.meta : {},
+    };
+  }
+
+  if (
+    payload &&
+    typeof payload === "object" &&
+    "success" in payload &&
+    "data" in payload &&
+    !("id" in payload && !("data" in payload))
+  ) {
+    const data = unwrap<T>(payload);
+    return {
+      data,
+      message: typeof payload.message === "string" ? payload.message : "",
+      meta: payload.meta && typeof payload.meta === "object" ? payload.meta : {},
+    };
+  }
+
+  const data = unwrap<T>(payload);
+  return {
+    data,
+    message: payload && typeof payload === "object" && typeof payload.message === "string" ? payload.message : "",
+    meta: {},
+  };
 }
 
 /**
@@ -263,6 +352,7 @@ export function buildBackendUrl(
   const isAuth = normalizedEndpoint.startsWith("/api/v1/auth");
   const isCalendar = normalizedEndpoint.startsWith("/api/v1/calendar");
   const isMemoryEndpoint = normalizedEndpoint.startsWith("/api/v1/memory");
+  const isAdmin = normalizedEndpoint.startsWith("/api/v1/admin");
   const isWorkspaceScoped =
     normalizedEndpoint === "/api/v1/domains" ||
     normalizedEndpoint.startsWith("/api/v1/workspaces") ||
@@ -270,7 +360,7 @@ export function buildBackendUrl(
     normalizedEndpoint.startsWith("/api/v1/approvals");
   const hasTenantInPath = /\/[0-9a-fA-F-]{36}(\/|$)/.test(normalizedEndpoint);
 
-  if (!isHealth && !isAuth && !isCalendar && !isMemoryEndpoint && !isWorkspaceScoped && !hasTenantInPath) {
+  if (!isHealth && !isAuth && !isCalendar && !isMemoryEndpoint && !isAdmin && !isWorkspaceScoped && !hasTenantInPath) {
     const explicitTenant = queryParams.tenant_id;
     const tenant = explicitTenant ?? getTenantId();
     if (tenant) {
@@ -320,7 +410,7 @@ async function attemptTokenRefresh(): Promise<string | null> {
         return null;
       }
 
-      const data = await res.json();
+      const data = unwrap<any>(await res.json());
       if (data?.access_token) {
         setStoredAuthSession({
           accessToken: data.access_token,
@@ -343,8 +433,38 @@ async function attemptTokenRefresh(): Promise<string | null> {
   return refreshInFlight;
 }
 
+function formatDetailList(details: any[]): string {
+  return details
+    .map((d) => {
+      if (typeof d === "string") return d;
+      if (d && typeof d === "object") {
+        const msg = d.msg || d.message || "";
+        if (d.field && msg) return `${d.field}: ${msg}`;
+        if (msg) return msg;
+      }
+      return JSON.stringify(d);
+    })
+    .filter(Boolean)
+    .join("; ");
+}
+
 function extractErrorMessage(errJson: any, fallback: string): string {
   if (!errJson || typeof errJson !== "object") return fallback;
+
+  // Phase 2 ErrorEnvelope: { status: "error", message, error: { code, details } }
+  if (errJson.status === "error" && typeof errJson.message === "string") {
+    const details = errJson.error?.details;
+    if (
+      errJson.error?.code === "VALIDATION_ERROR" &&
+      Array.isArray(details) &&
+      details.length > 0
+    ) {
+      const joined = formatDetailList(details);
+      return joined ? `${errJson.message} (${joined})` : errJson.message;
+    }
+    return errJson.message;
+  }
+
   if (typeof errJson.error === "string") return errJson.error;
   if (typeof errJson.message === "string") return errJson.message;
   if (typeof errJson.detail === "string") return errJson.detail;
@@ -364,15 +484,11 @@ function extractErrorMessage(errJson: any, fallback: string): string {
   return fallback;
 }
 
-/**
- * Unified fetch helper sending requests through Next.js proxy rewrite.
- * Automatically attaches Bearer token when signed in and refreshes on 401.
- */
-export async function backendFetch<T>(
+async function performBackendRequest(
   endpoint: string,
   options: BackendFetchOptions = {},
   queryParams: Record<string, string | number | boolean | undefined | null> = {}
-): Promise<T> {
+): Promise<any> {
   const { skipAuth, skipAuthRefresh, headers: customHeaders, ...fetchOptions } = options;
   const urlString = buildBackendUrl(endpoint, queryParams);
 
@@ -419,12 +535,34 @@ export async function backendFetch<T>(
     let errorDetail = `Backend returned ${res.status}: ${res.statusText}`;
     let errorCode: string | undefined;
     let errorData: any;
+    let errorDetails: any[] | undefined;
+    let requestId: string | undefined = res.headers?.get("X-Request-ID") || undefined;
     try {
       const errJson = await res.json();
       errorDetail = extractErrorMessage(errJson, errorDetail);
       if (errJson && typeof errJson === "object") {
-        errorCode = typeof errJson.error_code === "string" ? errJson.error_code : undefined;
-        errorData = errJson.data;
+        if (typeof errJson.error_code === "string") {
+          errorCode = errJson.error_code;
+        } else if (errJson.error && typeof errJson.error === "object" && typeof errJson.error.code === "string") {
+          errorCode = errJson.error.code;
+        }
+
+        if (Array.isArray(errJson.error?.details)) {
+          errorDetails = errJson.error.details;
+        }
+
+        if (errJson.data !== undefined && errJson.data !== null) {
+          errorData = errJson.data;
+        } else if (errJson.error && typeof errJson.error === "object") {
+          errorData = {
+            ...errJson.error,
+            missing: Array.isArray(errJson.error.details) ? errJson.error.details : [],
+          };
+        }
+
+        if (!requestId && typeof errJson.meta?.request_id === "string") {
+          requestId = errJson.meta.request_id;
+        }
       }
     } catch {
       // not JSON
@@ -433,27 +571,53 @@ export async function backendFetch<T>(
     (err as any).status = res.status;
     if (errorCode) (err as any).error_code = errorCode;
     if (errorData !== undefined) (err as any).data = errorData;
+    if (errorDetails !== undefined) (err as any).details = errorDetails;
+    if (requestId) (err as any).request_id = requestId;
     throw err;
   }
 
   if (res.status === 204 || res.headers?.get("content-length") === "0") {
-    return undefined as T;
+    return undefined;
   }
 
   const contentType = res.headers?.get("content-type") || "";
   if (contentType.includes("text/calendar") || contentType.includes("text/plain")) {
-    const textData = await res.text();
-    return unwrap<T>(textData);
+    return await res.text();
   }
 
   if (typeof res.text === "function") {
     const text = await res.text();
     if (!text) {
-      return undefined as T;
+      return undefined;
     }
-    return unwrap<T>(JSON.parse(text));
+    return JSON.parse(text);
   }
 
-  const json = await res.json();
-  return unwrap<T>(json);
+  return await res.json();
+}
+
+/**
+ * Unified fetch helper sending requests through Next.js proxy rewrite.
+ * Automatically attaches Bearer token when signed in and refreshes on 401.
+ */
+export async function backendFetch<T>(
+  endpoint: string,
+  options: BackendFetchOptions = {},
+  queryParams: Record<string, string | number | boolean | undefined | null> = {}
+): Promise<T> {
+  const raw = await performBackendRequest(endpoint, options, queryParams);
+  return unwrap<T>(raw);
+}
+
+/**
+ * Envelope-preserving fetch helper returning { data, message, meta } across both
+ * Phase 2 Envelope responses and legacy unwrapped / StandardResponse payloads.
+ */
+export async function backendFetchEnvelope<T>(
+  endpoint: string,
+  options: BackendFetchOptions = {},
+  queryParams: Record<string, string | number | boolean | undefined | null> = {}
+): Promise<EnvelopeResult<T>> {
+  const raw = await performBackendRequest(endpoint, options, queryParams);
+  return unwrapEnvelope<T>(raw);
 }

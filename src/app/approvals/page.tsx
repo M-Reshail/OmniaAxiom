@@ -51,11 +51,21 @@ export default function ApprovalsPage() {
         decision: decidingItem.decision,
         notes: decisionNotes.trim() || undefined,
       });
-      showToast({
-        type: decidingItem.decision === "approved" ? "success" : "warning",
-        title: `Proposal ${decidingItem.decision === "approved" ? "Approved" : "Rejected"}`,
-        message: ("message" in res && res.message) ? res.message : decidingItem.item.property_title,
-      });
+      const outcome = ("decision" in res && res.decision) ? res.decision : res.status;
+      const msg = ("message" in res && res.message) ? res.message : decidingItem.item.property_title;
+      if (outcome === "failed") {
+        showToast({
+          type: "error",
+          title: "Approval Approved, Apply Failed",
+          message: msg,
+        });
+      } else {
+        showToast({
+          type: outcome === "approved" ? "success" : "warning",
+          title: `Proposal ${outcome === "approved" ? "Approved" : "Rejected"}`,
+          message: msg,
+        });
+      }
       setDecidingItem(null);
       setDecisionNotes("");
     } catch (err: any) {

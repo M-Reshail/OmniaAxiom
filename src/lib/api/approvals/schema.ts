@@ -12,7 +12,9 @@ export const BackendApprovalItemSchema = z.object({
 export const BackendApprovalsListSchema = z.array(BackendApprovalItemSchema);
 
 export const BackendApprovalDecisionResponseSchema = z.object({
-  status: z.enum(["approved", "rejected"]),
+  status: z.enum(["approved", "rejected", "failed"]),
+  decision: z.enum(["approved", "rejected", "failed"]).optional(),
+  code: z.string().optional(),
   message: z.string(),
 });
 

@@ -24,22 +24,27 @@ Each resource in `src/lib/api/<resource>/` can be overridden with `NEXT_PUBLIC_U
 |---|---|---|---|
 | `NEXT_PUBLIC_TENANT_ID` | `11111111-1111-1111-1111-111111111111` | N/A | Demo tenant fallback when unauthenticated |
 | `NEXT_PUBLIC_USE_MOCK_HEALTH` | `false` | `GET /health` (`/backend-health`) | **Mounted & Live (Public)** |
-| `NEXT_PUBLIC_USE_MOCK_AUTH` | `false` | `/api/v1/auth/*` | **Mounted & Live** |
+| `NEXT_PUBLIC_USE_MOCK_AUTH` | `false` | `/api/v1/auth/*` (incl. `/start`, `/challenges/{id}`, `/me/requirements`) | **Mounted & Live** |
+| `NEXT_PUBLIC_USE_MOCK_DOMAINS` | `false` | `GET /api/v1/domains` | **Mounted & Live (Public)** |
+| `NEXT_PUBLIC_USE_MOCK_WORKSPACES` | Live when signed in, else Demo | `POST /api/v1/workspaces` | **Mounted & Live (Bearer)** |
+| `NEXT_PUBLIC_USE_MOCK_NUMBERS` | Live when signed in, else Demo | `GET/POST /api/v1/workspace/numbers`, `/{id}`, `/{id}/make-primary` | **Mounted & Live (Bearer Owner)** |
+| `NEXT_PUBLIC_USE_MOCK_VERIFICATION` | Live when signed in, else Demo | `GET/POST /api/v1/workspace/verification` | **Mounted & Live (Bearer Owner)** |
+| `NEXT_PUBLIC_USE_MOCK_ADMIN` | `false` | `/api/v1/admin/verifications/*`, `/api/v1/admin/workspaces/{id}/whatsapp-channel` | **Mounted & Live (`platform_admin`)** |
+| `NEXT_PUBLIC_USE_MOCK_APPROVALS` | Live when signed in, else Demo | `GET /api/v1/approvals`, `POST /api/v1/approvals/{code}/approve\|reject` | **Mounted & Live (Bearer Owner/Admin)** |
 | `NEXT_PUBLIC_USE_MOCK_CALENDAR` | `false` | `GET /api/v1/calendar/bookings/{token}.ics` | **Mounted & Live (Signed Token)** |
 | `NEXT_PUBLIC_USE_MOCK_MEMORY` | Live when signed in, else Demo | `GET /api/v1/memory/metrics`<br>`GET/DELETE /api/v1/memory/preferences/{phone}`<br>`GET /api/v1/memory/conversations/{phone}` | **Mounted & Live (Bearer)** |
-| `NEXT_PUBLIC_USE_MOCK_FIELDS` | Live when signed in, else Demo | `GET/POST /api/v1/fields`<br>`PATCH/PUT/DELETE /api/v1/fields/{id}` | **Mounted & Live (Bearer)** |
+| `NEXT_PUBLIC_USE_MOCK_FIELDS` | Live when signed in, else Demo | `GET/POST /api/v1/fields`<br>`PATCH/PUT/DELETE /api/v1/fields/{id}` | **Mounted & Live (Bearer; owner writes in S16)** |
 | `NEXT_PUBLIC_USE_MOCK_PROPERTIES` | Live when signed in, else Demo | `GET/POST /api/v1/properties`<br>`GET/PATCH/DELETE /api/v1/properties/{id}` | **Mounted & Live (Bearer)** |
-| `NEXT_PUBLIC_USE_MOCK_INTENT` | `true` | `POST /api/v1/intent/extract` | Implemented in `intent.py`, **UNMOUNTED** |
+| `NEXT_PUBLIC_USE_MOCK_INTENT` | `true` | `POST /api/v1/intent/extract` | Unmounted in `main` / removed in Phase 2 (`A11`) |
 | `NEXT_PUBLIC_USE_MOCK_DASHBOARD` | `true` | `GET /api/v1/dashboard/metrics` | Not exposed in REST API |
-| `NEXT_PUBLIC_USE_MOCK_TENANTS` | `true` | `GET /api/v1/tenants` | Not exposed in REST API (use `/auth/register` & `/auth/me`) |
+| `NEXT_PUBLIC_USE_MOCK_TENANTS` | `true` | `GET /api/v1/tenants` | Not exposed in REST API (use `/auth/me` & `/workspaces`) |
 | `NEXT_PUBLIC_USE_MOCK_AGENTS` | `true` | `GET /api/v1/agents` | Not exposed in REST API |
 | `NEXT_PUBLIC_USE_MOCK_CONVERSATIONS` | `true` | `GET /api/v1/conversations` | Not exposed in REST API |
 | `NEXT_PUBLIC_USE_MOCK_ACTIVITY` | `true` | `GET /api/v1/activity` | Not exposed in REST API |
-| `NEXT_PUBLIC_USE_MOCK_CHANNELS` | `true` | `GET/POST /api/v1/channels` | Not exposed (owner WA binding via `/auth/tenant/whatsapp-number`) |
+| `NEXT_PUBLIC_USE_MOCK_CHANNELS` | `true` | `GET/POST /api/v1/channels` | Not exposed (owner WA number via `/auth/tenant/whatsapp-number`; staff bind via `/admin`) |
 | `NEXT_PUBLIC_USE_MOCK_VISITS` | `true` | `GET/PATCH /api/v1/visits` | Not exposed in REST API (MCP / WhatsApp pipeline only) |
-| `NEXT_PUBLIC_USE_MOCK_APPROVALS` | `true` | `GET/POST /api/v1/approvals` | Not exposed in REST API (WhatsApp approval codes only) |
 | `NEXT_PUBLIC_USE_MOCK_DOCUMENTS` | `true` | `GET/PATCH /api/v1/documents` | Not exposed in REST API |
-| `NEXT_PUBLIC_USE_MOCK_TEAM` | `true` | `GET/PATCH /api/v1/team` | Not exposed in REST API |
+| `NEXT_PUBLIC_USE_MOCK_TEAM` | Live via `/workspace/numbers` when signed in | `GET/POST/DELETE /api/v1/workspace/numbers` | **Mounted & Live (Bearer Owner)** |
 
 ---
 
@@ -67,13 +72,13 @@ npm install
 # TypeScript check
 npx tsc --noEmit
 
-# Run unit & contract tests (vitest: 4 test files, 28 tests)
+# Run unit & contract tests (vitest: 4 test files, 33 tests)
 npm test
 
 # Run Next.js development server (http://localhost:3000)
 npm run dev
 
-# Run production build & server (21 static/app routes)
+# Run production build & server (22 App Router page routes / 25 static pages)
 npm run build
 npm run start
 ```

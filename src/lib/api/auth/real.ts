@@ -60,20 +60,31 @@ export async function startWhatsappSigninReal(
   return SigninStartResponseSchema.parse(data);
 }
 
+export interface PollChallengeOptions {
+  accountPassword?: string;
+  newAccount?: boolean;
+}
+
 export async function pollWhatsappChallengeReal(
   challengeId: string,
-  challengeSecret: string
+  challengeSecret: string,
+  options: PollChallengeOptions = {}
 ): Promise<SigninStatusResponse> {
+  const headers: Record<string, string> = {
+    "X-Challenge-Secret": challengeSecret,
+  };
+  if (options.accountPassword) {
+    headers["X-Account-Password"] = options.accountPassword;
+  }
   const data = await backendFetch<any>(
     `/api/v1/auth/challenges/${encodeURIComponent(challengeId)}`,
     {
       method: "GET",
-      headers: {
-        "X-Challenge-Secret": challengeSecret,
-      },
+      headers,
       skipAuth: true,
       skipAuthRefresh: true,
-    }
+    },
+    options.newAccount ? { new_account: true } : {}
   );
   return SigninStatusResponseSchema.parse(data);
 }

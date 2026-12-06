@@ -1,4 +1,4 @@
-import { backendFetch } from "../client";
+import { backendFetchEnvelope, PaginationMeta } from "../client";
 import {
   isPendingApprovalResponse,
   PropertyDeleteResponse,
@@ -22,9 +22,14 @@ export interface PropertyQueryFilters {
   tenantId?: string;
 }
 
-export async function fetchPropertiesReal(
+export interface PropertiesPaginatedResult {
+  items: PropertyResponse[];
+  pagination: PaginationMeta | null;
+}
+
+export async function fetchPropertiesPaginatedReal(
   filters: PropertyQueryFilters = {}
-): Promise<PropertyResponse[]> {
+): Promise<PropertiesPaginatedResult> {
   if (filters.status === "all") {
     const batches = await Promise.all(
       PROPERTY_STATUS_VALUES.map((st) =>
@@ -41,9 +46,12 @@ export async function fetchPropertiesReal(
         }
       }
     }
-    return merged.sort((a, b) =>
-      (b.created_at || "").localeCompare(a.created_at || "")
-    );
+    return {
+      items: merged.sort((a, b) =>
+        (b.created_at || "").localeCompare(a.created_at || "")
+      ),
+      pagination: null,
+    };
   }
 
   const queryParams: Record<string, any> = {
@@ -56,20 +64,30 @@ export async function fetchPropertiesReal(
     tenant_id: filters.tenantId,
   };
 
-  const data = await backendFetch<any[]>("/api/v1/properties", {}, queryParams);
-  return PropertiesListSchema.parse(data);
+  const env = await backendFetchEnvelope<any[]>("/api/v1/properties", {}, queryParams);
+  return {
+    items: PropertiesListSchema.parse(env.data),
+    pagination: env.meta?.pagination ?? null,
+  };
+}
+
+export async function fetchPropertiesReal(
+  filters: PropertyQueryFilters = {}
+): Promise<PropertyResponse[]> {
+  const { items } = await fetchPropertiesPaginatedReal(filters);
+  return items;
 }
 
 export async function fetchPropertyByIdReal(
   propertyId: string,
   tenantId?: string
 ): Promise<PropertyResponse> {
-  const data = await backendFetch<any>(
+  const env = await backendFetchEnvelope<any>(
     `/api/v1/properties/${propertyId}`,
     {},
     { tenant_id: tenantId }
   );
-  return PropertyResponseSchema.parse(data);
+  return PropertyResponseSchema.parse(env.data);
 }
 
 export async function createPropertyReal(
@@ -77,7 +95,7 @@ export async function createPropertyReal(
   domain = "real_estate",
   tenantId?: string
 ): Promise<PropertyWriteResponse> {
-  const data = await backendFetch<any>(
+  const env = await backendFetchEnvelope<any>(
     "/api/v1/properties",
     {
       method: "POST",
@@ -85,10 +103,14 @@ export async function createPropertyReal(
     },
     { domain, tenant_id: tenantId }
   );
-  if (isPendingApprovalResponse(data)) {
-    return PropertyPendingApprovalSchema.parse(data);
+  if (isPendingApprovalResponse(env.data)) {
+    return PropertyPendingApprovalSchema.parse({
+      ...env.data,
+      status: env.data.status || env.data.state || "pending_approval",
+      message: env.data.message || env.message || "Held for owner approval.",
+    });
   }
-  return PropertyResponseSchema.parse(data);
+  return PropertyResponseSchema.parse(env.data);
 }
 
 export async function updatePropertyReal(
@@ -97,7 +119,7 @@ export async function updatePropertyReal(
   domain = "real_estate",
   tenantId?: string
 ): Promise<PropertyWriteResponse> {
-  const data = await backendFetch<any>(
+  const env = await backendFetchEnvelope<any>(
     `/api/v1/properties/${propertyId}`,
     {
       method: "PATCH",
@@ -105,19 +127,37 @@ export async function updatePropertyReal(
     },
     { domain, tenant_id: tenantId }
   );
-  if (isPendingApprovalResponse(data)) {
-    return PropertyPendingApprovalSchema.parse(data);
+  if (isPendingApprovalResponse(env.data)) {
+    return PropertyPendingApprovalSchema.parse({
+      ...env.data,
+      status: env.data.status || env.data.state || "pending_approval",
+      message: env.data.message || env.message || "Held for owner approval.",
+    });
   }
-  return PropertyResponseSchema.parse(data);
+  return PropertyResponseSchema.parse(env.data);
 }
 
 export async function deletePropertyReal(
   propertyId: string,
   tenantId?: string
 ): Promise<PropertyDeleteResponse> {
-  return backendFetch<PropertyDeleteResponse>(
+  const env = await backendFetchEnvelope<any>(
     `/api/v1/properties/${propertyId}`,
     { method: "DELETE" },
     { tenant_id: tenantId }
   );
+  if (isPendingApprovalResponse(env.data)) {
+    return {
+      ...env.data,
+      status: env.data.status || env.data.state || "pending_approval",
+      message: env.data.message || env.message || "Held for owner approval.",
+    };
+  }
+  if (env.data === null || env.data === undefined) {
+    return {
+      success: true,
+      message: env.message || `Property '${propertyId}' deleted.`,
+    };
+  }
+  return env.data;
 }

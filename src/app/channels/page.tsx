@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { useChannelConfig, useUpdateChannelConfig } from "../../lib/api/channels/hooks";
@@ -226,7 +227,11 @@ export default function ChannelsPage() {
                 </h2>
                 <p className="text-[11px] text-text-secondary mt-0.5">
                   Full WABA secret rotation endpoints (<code>/api/v1/channels</code>) are not exposed yet;
-                  preview form uses Demo adapter.
+                  Meta Phone Number IDs are bound by platform staff via{" "}
+                  <Link href="/admin" className="text-theme-accent underline font-semibold">
+                    Platform Admin
+                  </Link>{" "}
+                  (<code>PUT /api/v1/admin/workspaces/&#123;tenant_id&#125;/whatsapp-channel</code>).
                 </p>
               </div>
               <SourceBadge status={channel?.source || "Demo"} size="sm" />

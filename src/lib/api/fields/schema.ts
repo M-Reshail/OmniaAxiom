@@ -18,10 +18,22 @@ export const FieldDefinitionResponseSchema = z.object({
 
 export const FieldDefinitionsListSchema = z.array(FieldDefinitionResponseSchema);
 
+export const FieldTypeEnumSchema = z.enum([
+  "text",
+  "number",
+  "boolean",
+  "select",
+  "multi_select",
+  "reference",
+  "date",
+]);
+
+export type FieldTypeChoice = z.infer<typeof FieldTypeEnumSchema>;
+
 export const FieldDefinitionCreateSchema = z.object({
   name: z.string().min(1).max(100),
   label: z.string().min(1).max(255),
-  field_type: z.enum(["text", "number", "boolean", "select", "date"]).default("text"),
+  field_type: FieldTypeEnumSchema.default("text"),
   domain: z.string().default("real_estate"),
   entity_type: z.string().default("property"),
   is_required: z.boolean().default(false),
@@ -33,7 +45,7 @@ export const FieldDefinitionCreateSchema = z.object({
 
 export const FieldDefinitionUpdateSchema = z.object({
   label: z.string().min(1).max(255).optional(),
-  field_type: z.enum(["text", "number", "boolean", "select", "date"]).optional(),
+  field_type: FieldTypeEnumSchema.optional(),
   is_required: z.boolean().optional(),
   options: z.array(z.string()).optional(),
   validation_rules: z.record(z.string(), z.any()).optional(),

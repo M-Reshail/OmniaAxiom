@@ -496,4 +496,178 @@ describe("Task 1: Auth Schemas, Bearer Flow, 401 Refresh & Mock Controls", () =>
 
     await expect(logoutReal("sw-ref")).resolves.toBeUndefined();
   });
+
+  it("handles Phase 2 Envelope, ErrorEnvelope, S1 ACCOUNT_PASSWORD_REQUIRED headers/params, and enveloped 401 refresh", async () => {
+    setStoredAuthSession({
+      accessToken: "expired-p2",
+      refreshToken: "refresh-p2",
+      tenantId: "t-p2",
+    });
+
+    const seenCalls: Array<{ url: string; headers: Record<string, string> }> = [];
+    let attempt = 0;
+
+    const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input.toString();
+      const hdrs = (init?.headers || {}) as Record<string, string>;
+      seenCalls.push({ url, headers: hdrs });
+
+      if (url.includes("/api/backend/v1/auth/challenges/ch-s1")) {
+        if (hdrs["X-Account-Password"] === "wrong-pass") {
+          return {
+            ok: false,
+            status: 401,
+            statusText: "Unauthorized",
+            headers: new Headers({ "content-type": "application/json", "X-Request-ID": "req-s1-err" }),
+            json: async () => ({
+              status: "error",
+              message: "Invalid credentials.",
+              data: null,
+              error: { code: "INVALID_CREDENTIALS", details: [] },
+              meta: { request_id: "req-s1-err" },
+            }),
+          } as Response;
+        }
+        if (hdrs["X-Account-Password"] === "right-pass" || url.includes("new_account=true")) {
+          return {
+            ok: true,
+            status: 200,
+            headers: new Headers({ "content-type": "application/json" }),
+            text: async () =>
+              JSON.stringify({
+                status: "success",
+                message: "Signed in.",
+                data: {
+                  status: "signed_in",
+                  is_new: url.includes("new_account=true"),
+                  auth: {
+                    access_token: "p2-acc",
+                    refresh_token: "p2-ref",
+                    token_type: "bearer",
+                    workspaces: [],
+                    user: null,
+                    tenant: null,
+                  },
+                },
+                meta: { request_id: "req-s1-ok" },
+              }),
+          } as Response;
+        }
+        return {
+          ok: false,
+          status: 409,
+          statusText: "Conflict",
+          headers: new Headers({ "content-type": "application/json" }),
+          json: async () => ({
+            status: "error",
+            message: "Account password required.",
+            data: null,
+            error: { code: "ACCOUNT_PASSWORD_REQUIRED", details: [] },
+            meta: { request_id: "req-409" },
+          }),
+        } as Response;
+      }
+
+      if (url.includes("/api/backend/v1/auth/refresh")) {
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers({ "content-type": "application/json" }),
+          json: async () => ({
+            status: "success",
+            message: "",
+            data: {
+              access_token: "p2-fresh-acc",
+              refresh_token: "p2-fresh-ref",
+              token_type: "bearer",
+              tenant: { id: "t-p2" },
+            },
+            meta: { request_id: "req-ref" },
+          }),
+        } as Response;
+      }
+
+      if (url.includes("/api/backend/v1/workspace/numbers")) {
+        attempt += 1;
+        if (attempt === 1) {
+          return {
+            ok: false,
+            status: 401,
+            statusText: "Unauthorized",
+            headers: new Headers({ "content-type": "application/json" }),
+            json: async () => ({
+              status: "error",
+              message: "Not authenticated",
+              data: null,
+              error: { code: "NOT_AUTHENTICATED", details: [] },
+              meta: { request_id: "req-401" },
+            }),
+          } as Response;
+        }
+        expect(hdrs.Authorization).toBe("Bearer p2-fresh-acc");
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers({ "content-type": "application/json" }),
+          text: async () =>
+            JSON.stringify({
+              status: "success",
+              message: "",
+              data: [],
+              meta: { total: 0, request_id: "req-nums" },
+            }),
+        } as Response;
+      }
+
+      if (url.includes("/api/backend/v1/admin/workspaces/t-p2/whatsapp-channel")) {
+        expect(url).not.toContain("tenant_id=");
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers({ "content-type": "application/json" }),
+          text: async () => JSON.stringify({ status: "success", message: "Bound", data: {}, meta: {} }),
+        } as Response;
+      }
+
+      throw new Error(`Unexpected URL ${url}`);
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    // 1. 409 ACCOUNT_PASSWORD_REQUIRED preserves error_code
+    await expect(pollWhatsappChallengeReal("ch-s1", "sec-s1")).rejects.toMatchObject({
+      status: 409,
+      error_code: "ACCOUNT_PASSWORD_REQUIRED",
+    });
+
+    // 2. Wrong password returns 401 INVALID_CREDENTIALS with request_id
+    await expect(
+      pollWhatsappChallengeReal("ch-s1", "sec-s1", { accountPassword: "wrong-pass" })
+    ).rejects.toMatchObject({
+      status: 401,
+      error_code: "INVALID_CREDENTIALS",
+      request_id: "req-s1-err",
+    });
+
+    // 3. Correct password unwraps Phase 2 Envelope
+    const withPass = await pollWhatsappChallengeReal("ch-s1", "sec-s1", {
+      accountPassword: "right-pass",
+    });
+    expect(withPass.status).toBe("signed_in");
+    expect(withPass.auth?.access_token).toBe("p2-acc");
+
+    // 4. ?new_account=true creates new account cleanly
+    const newAcc = await pollWhatsappChallengeReal("ch-s1", "sec-s1", { newAccount: true });
+    expect(newAcc.is_new).toBe(true);
+    expect(seenCalls.some((c) => c.url.includes("new_account=true"))).toBe(true);
+
+    // 5. Phase 2 enveloped 401 refresh unwraps data.access_token and retries
+    const numbers = await backendFetch<any[]>("/api/v1/workspace/numbers");
+    expect(numbers).toEqual([]);
+    expect(getStoredAccessToken()).toBe("p2-fresh-acc");
+
+    // 6. Admin endpoints omit ?tenant_id= query param
+    expect(buildBackendUrl("/api/v1/admin/workspaces/t-p2/whatsapp-channel")).not.toContain(
+      "tenant_id="
+    );
+  });
 });

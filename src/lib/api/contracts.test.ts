@@ -11,6 +11,15 @@ import { isPendingApprovalResponse } from "./properties/schema";
 import { fetchApprovalsReal, decideApprovalReal } from "./approvals/real";
 import { fetchWorkspaceNumbersReal, inviteWorkspaceNumberReal } from "./team/real";
 import { fetchVerificationReal, submitVerificationReal } from "./verification/real";
+import {
+  fetchAdminVerificationsReal,
+  fetchAdminVerificationDetailReal,
+  approveAdminVerificationReal,
+  rejectAdminVerificationReal,
+  bindAdminWorkspaceWhatsappChannelReal,
+} from "./admin/real";
+import { fetchPropertiesPaginatedReal, deletePropertyReal, updatePropertyReal } from "./properties/real";
+import { FieldDefinitionCreateSchema } from "./fields/schema";
 import { fetchVisitsMock, updateVisitMock } from "./visits/mock";
 import { fetchApprovalsMock, decideApprovalMock } from "./approvals/mock";
 import { fetchDocumentsMock, toggleDocumentStatusMock } from "./documents/mock";
@@ -376,5 +385,270 @@ describe("API Contract & Mock CRUD Tests", () => {
     });
     expect(submitted.workspace_status).toBe("pending");
     expect(submitted.number_last4).toBe("0001");
+  });
+
+  it("handles Phase 2 Envelope contracts (approvals decision/failed, paginated properties, 202 state, fields delete, admin S4)", async () => {
+    const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input.toString();
+
+      if (url.includes("/api/backend/v1/approvals/AP-202/approve")) {
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers({ "content-type": "application/json" }),
+          text: async () =>
+            JSON.stringify({
+              status: "success",
+              message: "Could not save change; please resubmit.",
+              data: { code: "ap-202", decision: "failed" },
+              meta: { request_id: "req-app" },
+            }),
+        } as Response;
+      }
+
+      if (url.includes("/api/backend/v1/properties/p-2") && init?.method === "DELETE") {
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers({ "content-type": "application/json" }),
+          text: async () =>
+            JSON.stringify({
+              status: "success",
+              message: "Property 'p-2' deleted.",
+              data: null,
+              meta: { request_id: "req-del-p" },
+            }),
+        } as Response;
+      }
+
+      if (url.includes("/api/backend/v1/properties/p-1") && init?.method === "PATCH") {
+        return {
+          ok: true,
+          status: 202,
+          headers: new Headers({ "content-type": "application/json" }),
+          text: async () =>
+            JSON.stringify({
+              status: "success",
+              message: "Held for owner review",
+              data: { approval_code: "UPD-9", state: "pending_approval" },
+              meta: { request_id: "req-202" },
+            }),
+        } as Response;
+      }
+
+      if (url.includes("/api/backend/v1/properties") && (!init?.method || init.method === "GET")) {
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers({ "content-type": "application/json" }),
+          text: async () =>
+            JSON.stringify({
+              status: "success",
+              message: "",
+              data: [
+                {
+                  id: "p-1",
+                  tenant_id: "t-1",
+                  title: "Plot 1",
+                  status: "available",
+                  custom_fields: { amenities: ["Corner", "Park Facing"] },
+                },
+              ],
+              meta: {
+                request_id: "req-props",
+                pagination: { limit: 20, offset: 0, total: 45, has_more: true },
+              },
+            }),
+        } as Response;
+      }
+
+      if (url.includes("/api/backend/v1/fields/f-2") && init?.method === "DELETE") {
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers({ "content-type": "application/json" }),
+          text: async () =>
+            JSON.stringify({
+              status: "success",
+              message: "Field 'f-2' deleted.",
+              data: null,
+              meta: { request_id: "req-del-f" },
+            }),
+        } as Response;
+      }
+
+      if (url.includes("/api/backend/v1/admin/verifications?") || url.endsWith("/api/backend/v1/admin/verifications")) {
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers({ "content-type": "application/json" }),
+          text: async () =>
+            JSON.stringify({
+              status: "success",
+              message: "",
+              data: [
+                {
+                  id: "v-1",
+                  tenant_id: "t-1",
+                  workspace: "Lahore Homes",
+                  domain: "property",
+                  kind: "business",
+                  submitted_at: "2026-12-03T12:00:00Z",
+                },
+              ],
+              meta: { total: 1 },
+            }),
+        } as Response;
+      }
+
+      if (url.endsWith("/api/backend/v1/admin/verifications/v-1")) {
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers({ "content-type": "application/json" }),
+          text: async () =>
+            JSON.stringify({
+              status: "success",
+              message: "",
+              data: {
+                workspace_status: "pending",
+                id: "v-1",
+                status: "pending",
+                tenant_id: "t-1",
+                workspace: "Lahore Homes",
+                domain: "property",
+                cnic_number: "1234512345671",
+                photo_files: [{ index: 0, kind: "front", url: "/api/v1/admin/verifications/v-1/photos/0" }],
+              },
+              meta: {},
+            }),
+        } as Response;
+      }
+
+      if (url.endsWith("/api/backend/v1/admin/verifications/v-1/approve")) {
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers({ "content-type": "application/json" }),
+          text: async () =>
+            JSON.stringify({
+              status: "success",
+              message: "Workspace verified.",
+              data: {
+                workspace_status: "verified",
+                id: "v-1",
+                status: "verified",
+                tenant_id: "t-1",
+                workspace: "Lahore Homes",
+                domain: "property",
+                cnic_number: null,
+                photo_files: [],
+              },
+              meta: {},
+            }),
+        } as Response;
+      }
+
+      if (url.endsWith("/api/backend/v1/admin/verifications/v-1/reject")) {
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers({ "content-type": "application/json" }),
+          text: async () =>
+            JSON.stringify({
+              status: "success",
+              message: "Verification rejected.",
+              data: {
+                workspace_status: "rejected",
+                id: "v-1",
+                status: "rejected",
+                reason: "Blurry photo",
+                tenant_id: "t-1",
+                workspace: "Lahore Homes",
+                domain: "property",
+                cnic_number: null,
+                photo_files: [],
+              },
+              meta: {},
+            }),
+        } as Response;
+      }
+
+      if (url.endsWith("/api/backend/v1/admin/workspaces/t-1/whatsapp-channel")) {
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers({ "content-type": "application/json" }),
+          text: async () =>
+            JSON.stringify({
+              status: "success",
+              message: "WhatsApp channel bound.",
+              data: {
+                id: "t-1",
+                name: "Lahore Homes",
+                domain: "property",
+                business_whatsapp_number: "+923001112233",
+                whatsapp_phone_number_id: "9988776655",
+                whatsapp_setup_status: "confirmed_unregistered",
+                is_active: true,
+              },
+              meta: {},
+            }),
+        } as Response;
+      }
+
+      throw new Error(`Unexpected URL ${url}`);
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    // Phase 2 multi_select & reference schemas validate
+    const msField = FieldDefinitionCreateSchema.parse({
+      name: "amenities",
+      label: "Amenities",
+      field_type: "multi_select",
+      options: ["Corner", "Park Facing"],
+    });
+    expect(msField.field_type).toBe("multi_select");
+
+    const decision = await decideApprovalReal("AP-202", "approved");
+    expect(decision.decision).toBe("failed");
+    expect(decision.message).toContain("Could not save change");
+
+    const propsPage = await fetchPropertiesPaginatedReal({ status: "available", limit: 20, offset: 0 });
+    expect(propsPage.items).toHaveLength(1);
+    expect(propsPage.pagination?.total).toBe(45);
+    expect(propsPage.pagination?.has_more).toBe(true);
+
+    const heldUpdate = await updatePropertyReal("p-1", { price: 20000000 });
+    expect(isPendingApprovalResponse(heldUpdate)).toBe(true);
+    if (isPendingApprovalResponse(heldUpdate)) {
+      expect(heldUpdate.approval_code).toBe("UPD-9");
+      expect(heldUpdate.message).toBe("Held for owner review");
+    }
+
+    const delProp = await deletePropertyReal("p-2");
+    expect(delProp.success).toBe(true);
+    expect(delProp.message).toBe("Property 'p-2' deleted.");
+
+    const delField = await deleteFieldReal("f-2");
+    expect(delField.success).toBe(true);
+    expect(delField.message).toBe("Field 'f-2' deleted.");
+
+    const queue = await fetchAdminVerificationsReal("pending");
+    expect(queue[0].workspace).toBe("Lahore Homes");
+
+    const detail = await fetchAdminVerificationDetailReal("v-1");
+    expect(detail.cnic_number).toBe("1234512345671");
+
+    const approved = await approveAdminVerificationReal("v-1");
+    expect(approved.workspace_status).toBe("verified");
+
+    const rejected = await rejectAdminVerificationReal("v-1", "Blurry photo");
+    expect(rejected.reason).toBe("Blurry photo");
+
+    const bound = await bindAdminWorkspaceWhatsappChannelReal("t-1", {
+      whatsapp_phone_number_id: "9988776655",
+    });
+    expect(bound.whatsapp_phone_number_id).toBe("9988776655");
   });
 });

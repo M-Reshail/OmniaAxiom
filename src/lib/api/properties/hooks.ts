@@ -1,8 +1,9 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { isMockEnabled, SourceStatus } from "../client";
+import { isMockEnabled, PaginationMeta, SourceStatus } from "../client";
 import {
+  fetchPropertiesPaginatedReal,
   fetchPropertiesReal,
   fetchPropertyByIdReal,
   createPropertyReal,
@@ -19,6 +20,48 @@ import {
 } from "./mock";
 import { adaptPropertyItem } from "./adapter";
 import { UIPropertyItem, PropertyCreateRequest, PropertyUpdateRequest } from "./schema";
+
+export interface UIPropertiesPage {
+  items: UIPropertyItem[];
+  pagination: PaginationMeta | null;
+  source: SourceStatus;
+}
+
+export function usePropertiesPage(filters: PropertyQueryFilters = {}, forceMock = false) {
+  const useMock = forceMock || isMockEnabled("properties");
+  const source: SourceStatus = useMock ? "Demo" : "Live";
+
+  return useQuery<UIPropertiesPage, Error>({
+    queryKey: ["properties-page", filters, useMock],
+    queryFn: async () => {
+      try {
+        if (useMock) {
+          const mockRaw = await fetchPropertiesMock(filters);
+          return {
+            items: mockRaw.map((p) => adaptPropertyItem(p, "Demo")),
+            pagination: null,
+            source: "Demo",
+          };
+        }
+        const { items, pagination } = await fetchPropertiesPaginatedReal(filters);
+        return {
+          items: items.map((p) => adaptPropertyItem(p, source)),
+          pagination,
+          source,
+        };
+      } catch (err: any) {
+        if (!useMock) throw err;
+        const mockRaw = await fetchPropertiesMock(filters);
+        return {
+          items: mockRaw.map((p) => adaptPropertyItem(p, "Demo")),
+          pagination: null,
+          source: "Demo",
+        };
+      }
+    },
+    staleTime: 1000 * 30,
+  });
+}
 
 export function useProperties(filters: PropertyQueryFilters = {}, forceMock = false) {
   const useMock = forceMock || isMockEnabled("properties");
@@ -75,6 +118,7 @@ export function useCreateProperty(domain = "real_estate") {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["properties"] });
+      queryClient.invalidateQueries({ queryKey: ["properties-page"] });
     },
   });
 }
@@ -89,6 +133,7 @@ export function useUpdateProperty(domain = "real_estate") {
     },
     onSuccess: (_, vars) => {
       queryClient.invalidateQueries({ queryKey: ["properties"] });
+      queryClient.invalidateQueries({ queryKey: ["properties-page"] });
       queryClient.invalidateQueries({ queryKey: ["property", vars.id] });
     },
   });
@@ -104,6 +149,7 @@ export function useDeleteProperty() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["properties"] });
+      queryClient.invalidateQueries({ queryKey: ["properties-page"] });
     },
   });
 }

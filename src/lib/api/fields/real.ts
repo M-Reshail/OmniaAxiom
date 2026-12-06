@@ -1,4 +1,4 @@
-import { backendFetch } from "../client";
+import { backendFetch, backendFetchEnvelope } from "../client";
 import {
   FieldDefinitionResponse,
   FieldDefinitionsListSchema,
@@ -55,9 +55,19 @@ export async function deleteFieldReal(
   fieldId: string,
   tenantId?: string
 ): Promise<{ success: boolean; message?: string }> {
-  return backendFetch<{ success: boolean; message?: string }>(
+  const env = await backendFetchEnvelope<{ success?: boolean; message?: string } | null>(
     `/api/v1/fields/${fieldId}`,
     { method: "DELETE" },
     { tenant_id: tenantId }
   );
+  if (env.data && typeof env.data === "object" && "success" in env.data) {
+    return {
+      success: Boolean(env.data.success),
+      message: env.data.message || env.message,
+    };
+  }
+  return {
+    success: true,
+    message: env.message || `Field '${fieldId}' deleted successfully.`,
+  };
 }

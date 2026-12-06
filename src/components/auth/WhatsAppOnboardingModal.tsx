@@ -21,14 +21,12 @@ export function WhatsAppOnboardingModal({ isOpen, onClose }: WhatsAppOnboardingM
 
   const [useSamePhone, setUseSamePhone] = useState(true);
   const [customPhone, setCustomPhone] = useState("");
-  const [phoneNumberId, setPhoneNumberId] = useState(authTenant?.whatsapp_phone_number_id || "");
   const [confirmedNotOnWhatsapp, setConfirmedNotOnWhatsapp] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
       setFormError(null);
-      setPhoneNumberId(authTenant?.whatsapp_phone_number_id || "");
       if (authTenant?.business_whatsapp_number && authTenant.business_whatsapp_number !== savedOwnerPhone) {
         setUseSamePhone(false);
         setCustomPhone(authTenant.business_whatsapp_number);
@@ -54,26 +52,19 @@ export function WhatsAppOnboardingModal({ isOpen, onClose }: WhatsAppOnboardingM
       return;
     }
 
-    const trimmedId = phoneNumberId.trim();
-    if (trimmedId && !/^\d{5,100}$/.test(trimmedId)) {
-      setFormError("Meta Phone Number ID must be digits only (at least 5 digits).");
-      return;
-    }
-
     try {
       await setNumberMutation.mutateAsync({
         use_same_as_owner_phone: useSamePhone,
         custom_business_phone: useSamePhone ? null : customPhone.trim(),
         confirm_not_registered_on_whatsapp: confirmedNotOnWhatsapp,
-        whatsapp_phone_number_id: trimmedId || null,
       });
 
       showToast({
         type: "success",
         title: "WhatsApp Business Number Saved",
-        message: trimmedId
-          ? "Channel connected and synced for webhook routing."
-          : "Number confirmed! Add your Meta Phone Number ID anytime in Channels.",
+        message: authTenant?.whatsapp_phone_number_id
+          ? "Business number updated. Meta routing remains bound."
+          : "Number confirmed! OmniAxiom platform staff will bind your Meta Phone Number ID once verified in Meta Business Manager.",
       });
       onClose();
     } catch (err: any) {
@@ -161,19 +152,19 @@ export function WhatsAppOnboardingModal({ isOpen, onClose }: WhatsAppOnboardingM
           </label>
         </div>
 
-        <div>
-          <label className="block font-semibold text-text-primary mb-1">
-            Meta Phone Number ID (Optional)
-          </label>
-          <input
-            type="text"
-            placeholder="e.g. 109876543210987 (from Meta WhatsApp Manager)"
-            value={phoneNumberId}
-            onChange={(e) => setPhoneNumberId(e.target.value)}
-            className="w-full px-3 py-2 rounded-lg border border-theme-border bg-theme-page text-text-primary font-mono focus:outline-none focus:border-theme-accent"
-          />
-          <p className="text-[10px] text-text-secondary mt-1">
-            Providing this immediately activates live webhook routing (`status: connected`).
+        <div className="p-3 rounded-xl border border-theme-border bg-theme-page space-y-1">
+          <div className="flex items-center justify-between gap-2 font-semibold text-text-primary">
+            <span className="flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-theme-accent" />
+              <span>Meta Phone Number ID Binding</span>
+            </span>
+            <span className="font-mono text-[11px] text-text-secondary">
+              {authTenant?.whatsapp_phone_number_id || "Staff-provisioned"}
+            </span>
+          </div>
+          <p className="text-[10px] text-text-secondary leading-relaxed">
+            For cross-tenant webhook security, Meta Cloud API Phone Number IDs are bound by
+            OmniAxiom platform staff once verified in Meta Business Manager.
           </p>
         </div>
 

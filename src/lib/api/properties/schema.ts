@@ -51,12 +51,18 @@ export const PropertyUpdateRequestSchema = z.object({
   custom_fields: z.record(z.string(), z.any()).optional(),
 });
 
-export const PropertyPendingApprovalSchema = z.object({
-  status: z.literal("pending_approval"),
-  approval_code: z.string(),
-  message: z.string(),
-  property: PropertyResponseSchema.nullable().optional(),
-});
+export const PropertyPendingApprovalSchema = z
+  .object({
+    status: z.string().optional(),
+    state: z.string().optional(),
+    approval_code: z.string(),
+    message: z.string().default("Held for owner approval."),
+    property: PropertyResponseSchema.nullable().optional(),
+  })
+  .refine(
+    (v) => v.status === "pending_approval" || v.state === "pending_approval",
+    "Expected status or state to be 'pending_approval'"
+  );
 
 export type PropertyResponse = z.infer<typeof PropertyResponseSchema>;
 export type PropertyPendingApproval = z.infer<typeof PropertyPendingApprovalSchema>;
@@ -64,6 +70,7 @@ export type PropertyWriteResponse = PropertyResponse | PropertyPendingApproval;
 export type PropertyDeleteResponse = {
   success?: boolean;
   status?: string;
+  state?: string;
   approval_code?: string;
   message: string;
   property?: PropertyResponse | null;
@@ -75,7 +82,7 @@ export function isPendingApprovalResponse(res: unknown): res is PropertyPendingA
   return Boolean(
     res &&
       typeof res === "object" &&
-      (res as any).status === "pending_approval" &&
+      ((res as any).status === "pending_approval" || (res as any).state === "pending_approval") &&
       typeof (res as any).approval_code === "string"
   );
 }

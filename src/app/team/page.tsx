@@ -169,7 +169,7 @@ export default function TeamPage() {
             {isLiveNumbers
               ? "Invite owners and agents to join this workspace on WhatsApp with JOIN <code> via /api/v1/workspace/numbers."
               : sourceStatus === "Not exposed by backend"
-              ? "Live operator numbers (/api/v1/workspace/numbers, PR #19) are merged on GitHub origin/main; pull & migrate backend to switch live."
+              ? "Operator numbers endpoint (/api/v1/workspace/numbers) returned 404/501; run backend migrations (alembic upgrade head) to switch live."
               : "WhatsApp incoming messages classify users as owners, agents, or buyers by normalized phone number."}
           </p>
         </div>
@@ -253,8 +253,16 @@ export default function TeamPage() {
         <TableSkeleton rows={4} />
       ) : isError ? (
         <ErrorState
-          title="Could Not Load Team Roster"
-          message={error?.message}
+          title={
+            (error as any)?.error_code === "OWNER_REQUIRED"
+              ? "Owner Access Required"
+              : "Could Not Load Team Roster"
+          }
+          message={
+            (error as any)?.error_code === "OWNER_REQUIRED"
+              ? "Only a workspace owner can view or manage WhatsApp operator numbers."
+              : error?.message
+          }
           onRetry={() => refetch()}
         />
       ) : (

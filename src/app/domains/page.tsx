@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useApp } from "../../context/AppContext";
+import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import {
   useFields,
@@ -9,7 +10,7 @@ import {
   useUpdateField,
   useDeleteField,
 } from "../../lib/api/fields/hooks";
-import { UIFieldDefinition } from "../../lib/api/fields/schema";
+import { FieldTypeChoice, UIFieldDefinition } from "../../lib/api/fields/schema";
 import { SourceBadge } from "../../components/common/SourceBadge";
 import { ErrorState } from "../../components/common/ErrorState";
 import { TableSkeleton } from "../../components/common/Skeleton";
@@ -125,10 +126,37 @@ const DOMAIN_METAS: DomainMetaDef[] = [
   },
 ];
 
-type FieldTypeChoice = "text" | "number" | "boolean" | "select" | "date";
+type FieldPrivacyChoice = "auto" | "private" | "visible";
+
+function privacyOf(rules?: Record<string, any> | null): FieldPrivacyChoice {
+  if (rules?.internal === true) return "private";
+  if (rules?.internal === false) return "visible";
+  return "auto";
+}
+
+function rulesWithPrivacy(
+  rules: Record<string, any> | null | undefined,
+  privacy: FieldPrivacyChoice,
+  targetEntity?: string
+): Record<string, any> {
+  const out: Record<string, any> = { ...(rules || {}) };
+  delete out.internal;
+  if (privacy !== "auto") {
+    out.internal = privacy === "private";
+  }
+  if (targetEntity !== undefined) {
+    if (targetEntity.trim()) {
+      out.target_entity_type = targetEntity.trim();
+    } else {
+      delete out.target_entity_type;
+    }
+  }
+  return out;
+}
 
 export default function DomainsPage() {
   const { setDemoMode } = useApp();
+  const { isAuthenticated, user } = useAuth();
   const { showToast } = useToast();
 
   const [selectedDomain, setSelectedDomain] = useState<DomainMetaDef>(DOMAIN_METAS[0]);
@@ -153,9 +181,15 @@ export default function DomainsPage() {
   const [fieldLabel, setFieldLabel] = useState("");
   const [fieldType, setFieldType] = useState<FieldTypeChoice>("text");
   const [fieldOptionsCsv, setFieldOptionsCsv] = useState("");
+  const [fieldTargetEntity, setFieldTargetEntity] = useState("");
+  const [fieldPrivacy, setFieldPrivacy] = useState<FieldPrivacyChoice>("auto");
   const [defaultValue, setDefaultValue] = useState("");
   const [displayOrder, setDisplayOrder] = useState<number>(1);
   const [isRequired, setIsRequired] = useState(false);
+
+  const fieldsSource = fields[0]?.source || (isError ? "Blocked" : "Demo");
+  const canEditSchema =
+    !isAuthenticated || fieldsSource !== "Live" || user.role === "owner";
 
   const openAddModal = () => {
     setEditingField(null);
@@ -163,6 +197,8 @@ export default function DomainsPage() {
     setFieldLabel("");
     setFieldType("text");
     setFieldOptionsCsv("");
+    setFieldTargetEntity("");
+    setFieldPrivacy("auto");
     setDefaultValue("");
     setDisplayOrder(fields.length + 1);
     setIsRequired(false);
@@ -175,6 +211,12 @@ export default function DomainsPage() {
     setFieldLabel(f.label);
     setFieldType((f.field_type as FieldTypeChoice) || "text");
     setFieldOptionsCsv((f.options || []).join(", "));
+    setFieldTargetEntity(
+      typeof f.validation_rules?.target_entity_type === "string"
+        ? f.validation_rules.target_entity_type
+        : ""
+    );
+    setFieldPrivacy(privacyOf(f.validation_rules));
     setDefaultValue(f.default_value !== null && f.default_value !== undefined ? String(f.default_value) : "");
     setDisplayOrder(f.display_order || 0);
     setIsRequired(f.is_required);
@@ -185,13 +227,19 @@ export default function DomainsPage() {
     e.preventDefault();
     if (!fieldLabel.trim()) return;
 
-    const parsedOptions =
-      fieldType === "select"
-        ? fieldOptionsCsv
-            .split(",")
-            .map((s) => s.trim())
-            .filter(Boolean)
-        : undefined;
+    const hasOptions = fieldType === "select" || fieldType === "multi_select";
+    const parsedOptions = hasOptions
+      ? fieldOptionsCsv
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : undefined;
+
+    const validationRules = rulesWithPrivacy(
+      editingField?.validation_rules,
+      fieldPrivacy,
+      !editingField && fieldType === "reference" ? fieldTargetEntity : undefined
+    );
 
     try {
       if (editingField) {
@@ -202,6 +250,7 @@ export default function DomainsPage() {
             field_type: editingField.is_system ? undefined : fieldType,
             is_required: isRequired,
             options: parsedOptions,
+            validation_rules: validationRules,
             default_value: defaultValue.trim() || null,
             display_order: Number(displayOrder) || 0,
           },
@@ -221,6 +270,7 @@ export default function DomainsPage() {
           field_type: fieldType,
           is_required: isRequired,
           options: parsedOptions,
+          validation_rules: Object.keys(validationRules).length > 0 ? validationRules : undefined,
           default_value: defaultValue.trim() || undefined,
           display_order: Number(displayOrder) || fields.length + 1,
         });
@@ -258,8 +308,6 @@ export default function DomainsPage() {
       });
     }
   };
-
-  const fieldsSource = fields[0]?.source || (isError ? "Blocked" : "Demo");
 
   return (
     <div className="space-y-6">
@@ -422,12 +470,25 @@ export default function DomainsPage() {
 
             <button
               onClick={openAddModal}
-              className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-theme-accent text-white hover:opacity-90 flex items-center gap-1 shadow-sm shrink-0"
+              disabled={!canEditSchema}
+              title={
+                canEditSchema
+                  ? "Add a custom field"
+                  : "Only workspace owners can modify schema field definitions"
+              }
+              className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-theme-accent text-white hover:opacity-90 flex items-center gap-1 shadow-sm shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Field</span>
             </button>
           </div>
+
+          {!canEditSchema && (
+            <div className="p-2.5 rounded-xl border border-theme-warning/30 bg-theme-warning/10 text-[11px] text-text-secondary">
+              Read-only schema view: only the workspace <strong>owner</strong> can add, edit, or
+              delete custom field definitions (<code>OWNER_REQUIRED</code>).
+            </div>
+          )}
 
           {isLoading ? (
             <TableSkeleton rows={4} />
@@ -480,9 +541,19 @@ export default function DomainsPage() {
                           )}
                         </td>
                         <td className="px-3 py-2.5">
-                          <span className="px-2 py-0.5 rounded-md bg-theme-secondary text-text-primary font-mono text-[10px] border border-theme-border">
-                            {f.field_type}
-                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="px-2 py-0.5 rounded-md bg-theme-secondary text-text-primary font-mono text-[10px] border border-theme-border">
+                              {f.field_type}
+                            </span>
+                            {privacyOf(f.validation_rules) === "private" && (
+                              <span
+                                className="px-1.5 py-0.5 rounded bg-theme-warning/15 text-theme-warning text-[10px] font-semibold border border-theme-warning/30"
+                                title="Hidden from buyers"
+                              >
+                                Private
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="px-3 py-2.5">
                           {f.is_required ? (
@@ -508,19 +579,22 @@ export default function DomainsPage() {
                           <div className="inline-flex items-center gap-1">
                             <button
                               type="button"
+                              disabled={!canEditSchema}
                               onClick={() => openEditModal(f)}
-                              className="p-1.5 rounded-lg border border-theme-border text-text-secondary hover:text-theme-accent hover:border-theme-accent transition"
-                              title="Edit field definition"
+                              className="p-1.5 rounded-lg border border-theme-border text-text-secondary hover:text-theme-accent hover:border-theme-accent disabled:opacity-40 disabled:cursor-not-allowed transition"
+                              title={canEditSchema ? "Edit field definition" : "Owner required to edit fields"}
                             >
                               <Pencil className="w-3.5 h-3.5" />
                             </button>
                             <button
                               type="button"
-                              disabled={f.is_system}
+                              disabled={!canEditSchema || f.is_system}
                               onClick={() => setDeletingField(f)}
                               className="p-1.5 rounded-lg border border-theme-border text-text-secondary hover:text-theme-danger hover:border-theme-danger disabled:opacity-40 disabled:cursor-not-allowed transition"
                               title={
-                                f.is_system
+                                !canEditSchema
+                                  ? "Owner required to delete fields"
+                                  : f.is_system
                                   ? "System fields cannot be deleted"
                                   : "Delete custom field"
                               }
@@ -594,6 +668,8 @@ export default function DomainsPage() {
                 <option value="number">Numeric (Amount / Size)</option>
                 <option value="boolean">Boolean (Yes / No)</option>
                 <option value="select">Dropdown Select</option>
+                <option value="multi_select">Multi-Select (Multiple Choices)</option>
+                <option value="reference">Reference (Another Entity)</option>
                 <option value="date">Date</option>
               </select>
             </div>
@@ -612,13 +688,14 @@ export default function DomainsPage() {
             </div>
           </div>
 
-          {fieldType === "select" && (
+          {(fieldType === "select" || fieldType === "multi_select") && (
             <div>
               <label className="block font-semibold text-text-primary mb-1">
-                Dropdown Options (comma-separated)
+                Allowed Options (comma-separated)
               </label>
               <input
                 type="text"
+                required={fieldType === "multi_select"}
                 placeholder="Immediate, Within 6 Months, Non-Possession"
                 value={fieldOptionsCsv}
                 onChange={(e) => setFieldOptionsCsv(e.target.value)}
@@ -626,6 +703,41 @@ export default function DomainsPage() {
               />
             </div>
           )}
+
+          {fieldType === "reference" && (
+            <div>
+              <label className="block font-semibold text-text-primary mb-1">
+                Referenced Entity Type
+              </label>
+              <input
+                type="text"
+                required={!editingField}
+                disabled={Boolean(editingField)}
+                placeholder="e.g. vendor"
+                value={fieldTargetEntity}
+                onChange={(e) => setFieldTargetEntity(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-theme-border bg-theme-page text-xs font-mono text-text-primary disabled:opacity-60 focus:outline-none focus:border-theme-accent"
+              />
+              <p className="text-[10px] text-text-secondary mt-1">
+                Reference fields are supported on registered custom entity types.
+              </p>
+            </div>
+          )}
+
+          <div>
+            <label className="block font-semibold text-text-primary mb-1">
+              Buyer Visibility (WhatsApp Search &amp; Replies)
+            </label>
+            <select
+              value={fieldPrivacy}
+              onChange={(e) => setFieldPrivacy(e.target.value as FieldPrivacyChoice)}
+              className="w-full px-3 py-2 rounded-lg border border-theme-border bg-theme-page text-xs text-text-primary focus:outline-none focus:border-theme-accent"
+            >
+              <option value="auto">Automatic (sensitive names like contact/CNIC stay private)</option>
+              <option value="private">Private (hidden from buyers)</option>
+              <option value="visible">Visible to buyers</option>
+            </select>
+          </div>
 
           <div className="grid grid-cols-2 gap-3 items-center">
             <div>

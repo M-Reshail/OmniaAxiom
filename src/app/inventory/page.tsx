@@ -6,7 +6,7 @@ import { useToast } from "../../context/ToastContext";
 import { useFields } from "../../lib/api/fields/hooks";
 import { UIFieldDefinition } from "../../lib/api/fields/schema";
 import {
-  useProperties,
+  usePropertiesPage,
   useCreateProperty,
   useUpdateProperty,
   useDeleteProperty,
@@ -143,12 +143,14 @@ export default function InventoryPage() {
   );
 
   const {
-    data: properties = [],
+    data: propertiesPage,
     isLoading,
     isError,
     error,
     refetch,
-  } = useProperties(queryFilters);
+  } = usePropertiesPage(queryFilters);
+  const properties = propertiesPage?.items ?? [];
+  const paginationMeta = propertiesPage?.pagination ?? null;
 
   const { data: schemaFields = [] } = useFields("real_estate", "property");
   const customSchemaFields = useMemo(
@@ -188,7 +190,11 @@ export default function InventoryPage() {
 
     const initialCustom: Record<string, any> = {};
     for (const field of customSchemaFields) {
-      if (field.default_value !== null && field.default_value !== undefined) {
+      if (field.field_type === "multi_select") {
+        initialCustom[field.name] = Array.isArray(field.default_value)
+          ? field.default_value
+          : [];
+      } else if (field.default_value !== null && field.default_value !== undefined) {
         initialCustom[field.name] = field.default_value;
       } else if (field.field_type === "boolean") {
         initialCustom[field.name] = false;
@@ -224,8 +230,14 @@ export default function InventoryPage() {
 
     const cleanedCustom: Record<string, any> = {};
     for (const [k, v] of Object.entries(customValues)) {
+      const fieldDef = customSchemaFields.find((f) => f.name === k);
+      if (fieldDef?.field_type === "multi_select") {
+        if (Array.isArray(v) && v.length > 0) {
+          cleanedCustom[k] = v;
+        }
+        continue;
+      }
       if (v !== "" && v !== undefined && v !== null) {
-        const fieldDef = customSchemaFields.find((f) => f.name === k);
         if (fieldDef?.field_type === "number") {
           cleanedCustom[k] = Number(v);
         } else {
@@ -360,6 +372,49 @@ export default function InventoryPage() {
           <span className="font-semibold text-text-primary">{field.label}</span>
           {field.is_required && <span className="text-theme-danger">*</span>}
         </label>
+      );
+    }
+
+    if (field.field_type === "multi_select" && field.options.length > 0) {
+      const selected: string[] = Array.isArray(val)
+        ? val.map(String)
+        : typeof val === "string" && val
+        ? [val]
+        : [];
+      return (
+        <div key={field.id} className="sm:col-span-2">
+          <label className="block font-semibold text-text-primary mb-1.5">
+            {field.label} {field.is_required && <span className="text-theme-danger">*</span>}
+          </label>
+          <div className="flex flex-wrap gap-2">
+            {field.options.map((opt) => {
+              const checked = selected.includes(opt);
+              return (
+                <label
+                  key={opt}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs cursor-pointer transition ${
+                    checked
+                      ? "border-theme-accent bg-theme-accent/15 text-theme-accent font-semibold"
+                      : "border-theme-border bg-theme-page text-text-secondary hover:text-text-primary"
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={(e) => {
+                      const next = e.target.checked
+                        ? [...selected, opt]
+                        : selected.filter((item) => item !== opt);
+                      setCustomValues((prev) => ({ ...prev, [field.name]: next }));
+                    }}
+                    className="accent-theme-accent"
+                  />
+                  <span>{opt}</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
       );
     }
 
@@ -628,7 +683,7 @@ export default function InventoryPage() {
                                     key={k}
                                     className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-theme-secondary border border-theme-border text-text-secondary"
                                   >
-                                    {k}: {String(v)}
+                                    {k}: {Array.isArray(v) ? v.join(", ") : String(v)}
                                   </span>
                                 ))}
                             </div>
@@ -683,7 +738,10 @@ export default function InventoryPage() {
               {statusFilter !== "all" && (
                 <div className="px-4 py-3 border-t border-theme-border flex items-center justify-between text-xs text-text-secondary">
                   <span>
-                    Showing offset {pageOffset + 1} – {pageOffset + filteredProperties.length}
+                    Showing{" "}
+                    {filteredProperties.length === 0 ? 0 : pageOffset + 1} –{" "}
+                    {pageOffset + filteredProperties.length}
+                    {paginationMeta ? ` of ${paginationMeta.total}` : ""}
                   </span>
                   <div className="flex items-center gap-2">
                     <button
@@ -697,7 +755,11 @@ export default function InventoryPage() {
                     </button>
                     <button
                       type="button"
-                      disabled={properties.length < PAGE_LIMIT}
+                      disabled={
+                        paginationMeta
+                          ? !paginationMeta.has_more
+                          : properties.length < PAGE_LIMIT
+                      }
                       onClick={() => setPageOffset((prev) => prev + PAGE_LIMIT)}
                       className="px-2.5 py-1 rounded-lg border border-theme-border bg-theme-page hover:border-theme-accent disabled:opacity-40 flex items-center gap-1"
                     >
@@ -995,7 +1057,7 @@ export default function InventoryPage() {
                       key={k}
                       className="px-2 py-1 rounded-md bg-theme-secondary border border-theme-border font-mono"
                     >
-                      {k}: <b>{String(v)}</b>
+                      {k}: <b>{Array.isArray(v) ? v.join(", ") : String(v)}</b>
                     </span>
                   ))}
                 </div>

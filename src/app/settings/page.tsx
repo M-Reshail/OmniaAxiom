@@ -509,6 +509,12 @@ export default function SettingsPage() {
               <div>• Proxy Path: /api/backend/v1/* → http://localhost:8000/api/v1/*</div>
               <div>• Webhook Inbound: http://localhost:8000/api/v1/webhooks/whatsapp</div>
               <div>• Current Tenant: {activeTenant.name} ({activeTenant.id})</div>
+              <div>
+                • Staff Operations:{" "}
+                <Link href="/admin" className="text-theme-accent underline font-sans font-semibold">
+                  Open Platform Admin Console (/admin)
+                </Link>
+              </div>
             </div>
           </div>
         </div>

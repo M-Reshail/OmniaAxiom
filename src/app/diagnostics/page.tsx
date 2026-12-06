@@ -312,9 +312,10 @@ export default function DiagnosticsPage() {
           </div>
 
           <div className="p-3 rounded-xl border border-theme-border bg-theme-secondary/20 text-[11px] text-text-secondary leading-relaxed">
-            <strong>Note:</strong> <code>intent.py</code> is not mounted in the backend{" "}
-            <code>api_router</code>, so this playground runs against the local Roman Urdu
-            simulation adapter unless enabled via <code>NEXT_PUBLIC_USE_MOCK_INTENT=false</code>.
+            <strong>Note:</strong> <code>intent.py</code> is unmounted in backend <code>main</code>{" "}
+            and removed as dead code in Phase 2 (<code>A11</code>), so this playground runs against
+            the local Roman Urdu simulation adapter unless enabled via{" "}
+            <code>NEXT_PUBLIC_USE_MOCK_INTENT=false</code>.
           </div>
 
           <form onSubmit={handleRunExtraction} className="space-y-3 text-xs">

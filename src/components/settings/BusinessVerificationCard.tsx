@@ -121,9 +121,10 @@ export function BusinessVerificationCard() {
 
       {verification?.source === "Not exposed by backend" && (
         <div className="p-3 rounded-xl border border-theme-warning/30 bg-theme-warning/10 text-text-secondary">
-          <strong className="text-text-primary">PR #20 Merged on GitHub:</strong>{" "}
-          <code>/api/v1/workspace/verification</code> is merged in <code>origin/main</code>. Pull{" "}
-          <code>origin/main</code> and run Alembic migrations on the backend to enable live CNIC uploads.
+          <strong className="text-text-primary">Verification Route Unavailable:</strong>{" "}
+          <code>/api/v1/workspace/verification</code> returned 404/501. Ensure the backend has
+          applied Alembic migrations (<code>alembic upgrade head</code>) and configured{" "}
+          <code>PII_ENCRYPTION_KEY</code>.
         </div>
       )}
 

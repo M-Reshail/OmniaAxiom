@@ -45,14 +45,50 @@ export default function LoginPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [challenge, setChallenge] = useState<SigninStartResponse | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number>(0);
+  const [passwordChallengeRequired, setPasswordChallengeRequired] = useState(false);
+  const [challengePassword, setChallengePassword] = useState("");
+  const [challengeActionBusy, setChallengeActionBusy] = useState(false);
+
+  const finalizeWhatsappSignin = React.useCallback(
+    (res: Awaited<ReturnType<typeof pollWhatsappChallengeReal>>) => {
+      if (res.status !== "signed_in" || !res.auth) return;
+      setPasswordChallengeRequired(false);
+      setChallengePassword("");
+      completeSessionAuth(res.auth);
+      setDemoMode(false);
+      if (!res.auth.tenant) {
+        showToast({
+          type: "info",
+          title: res.is_new ? "Account Created via WhatsApp" : "Signed in via WhatsApp",
+          message: "Create your business workspace to get started.",
+        });
+        router.push("/tenants?onboarding=create");
+      } else {
+        showToast({
+          type: "success",
+          title: `Welcome, ${res.auth.user?.full_name || res.auth.tenant.name}`,
+          message: `Signed in to ${res.auth.tenant.name}.`,
+        });
+        router.push("/dashboard");
+      }
+    },
+    [completeSessionAuth, router, setDemoMode, showToast]
+  );
 
   useEffect(() => {
-    if (!challenge) return;
-
+    if (!challenge) {
+      setSecondsLeft(0);
+      return;
+    }
     setSecondsLeft(challenge.expires_in);
     const timerId = window.setInterval(() => {
       setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
+    return () => window.clearInterval(timerId);
+  }, [challenge]);
+
+  useEffect(() => {
+    if (!challenge || passwordChallengeRequired) return;
 
     const intervalMs = Math.max(1500, (challenge.poll_interval || 2) * 1000);
     let stopped = false;
@@ -67,29 +103,23 @@ export default function LoginPage() {
         if (stopped) return;
         if (res.status === "signed_in" && res.auth) {
           stopped = true;
-          completeSessionAuth(res.auth);
-          setDemoMode(false);
-          if (!res.auth.tenant) {
-            showToast({
-              type: "info",
-              title: res.is_new ? "Account Created via WhatsApp" : "Signed in via WhatsApp",
-              message: "Create your business workspace to get started.",
-            });
-            router.push("/tenants?onboarding=create");
-          } else {
-            showToast({
-              type: "success",
-              title: `Welcome, ${res.auth.user?.full_name || res.auth.tenant.name}`,
-              message: `Signed in to ${res.auth.tenant.name}.`,
-            });
-            router.push("/dashboard");
-          }
+          finalizeWhatsappSignin(res);
         }
       } catch (err: any) {
         if (stopped) return;
-        if (err?.status === 404) {
+        if (err?.status === 409 || err?.error_code === "ACCOUNT_PASSWORD_REQUIRED") {
+          stopped = true;
+          setPasswordChallengeRequired(true);
+          setErrorMsg(null);
+        } else if (err?.status === 403) {
           stopped = true;
           setChallenge(null);
+          setPasswordChallengeRequired(false);
+          setErrorMsg(err?.message || "This account is suspended or cannot sign in.");
+        } else if (err?.status === 404) {
+          stopped = true;
+          setChallenge(null);
+          setPasswordChallengeRequired(false);
           setErrorMsg("Sign-in code expired or already used. Request a new code.");
         }
       }
@@ -98,14 +128,71 @@ export default function LoginPage() {
     const pollId = window.setInterval(poll, intervalMs);
     return () => {
       stopped = true;
-      window.clearInterval(timerId);
       window.clearInterval(pollId);
     };
-  }, [challenge, completeSessionAuth, router, setDemoMode, showToast]);
+  }, [challenge, finalizeWhatsappSignin, passwordChallengeRequired]);
+
+  const handleConfirmChallengePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!challenge) return;
+    if (!challengePassword) {
+      setErrorMsg("Enter that account's password, or choose Start New Account below.");
+      return;
+    }
+    setErrorMsg(null);
+    setChallengeActionBusy(true);
+    try {
+      const res = await pollWhatsappChallengeReal(
+        challenge.challenge_id,
+        challenge.challenge_secret,
+        { accountPassword: challengePassword }
+      );
+      if (res.status === "signed_in" && res.auth) {
+        finalizeWhatsappSignin(res);
+      }
+    } catch (err: any) {
+      if (err?.status === 404) {
+        setChallenge(null);
+        setPasswordChallengeRequired(false);
+        setChallengePassword("");
+        setErrorMsg("Sign-in code expired or already used. Request a new code.");
+      } else {
+        setErrorMsg(err?.message || "Incorrect password for that account.");
+      }
+    } finally {
+      setChallengeActionBusy(false);
+    }
+  };
+
+  const handleClaimNewWhatsappAccount = async () => {
+    if (!challenge) return;
+    setErrorMsg(null);
+    setChallengeActionBusy(true);
+    try {
+      const res = await pollWhatsappChallengeReal(
+        challenge.challenge_id,
+        challenge.challenge_secret,
+        { newAccount: true }
+      );
+      if (res.status === "signed_in" && res.auth) {
+        finalizeWhatsappSignin(res);
+      }
+    } catch (err: any) {
+      if (err?.status === 404) {
+        setChallenge(null);
+        setPasswordChallengeRequired(false);
+      }
+      setErrorMsg(err?.message || "Could not create a fresh account for this phone.");
+    } finally {
+      setChallengeActionBusy(false);
+    }
+  };
 
   const handleStartWhatsappSignin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    setPasswordChallengeRequired(false);
+    setChallengePassword("");
     if (!phoneNumber.trim()) {
       setErrorMsg("Please enter your WhatsApp phone number.");
       return;
@@ -290,6 +377,87 @@ export default function LoginPage() {
 
           {loginMethod === "whatsapp" ? (
             challenge ? (
+              passwordChallengeRequired ? (
+                <div className="space-y-4 text-xs">
+                  <div className="p-4 rounded-2xl border border-theme-warning/40 bg-theme-warning/10 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-text-primary flex items-center gap-1.5">
+                        <Lock className="w-3.5 h-3.5 text-theme-warning" />
+                        <span>Phone Proven — Confirm Account Ownership</span>
+                      </span>
+                      <span className="font-mono text-[11px] text-text-secondary">
+                        {secondsLeft}s left
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-text-secondary leading-relaxed">
+                      <b className="font-mono text-text-primary">{phoneNumber}</b> was previously
+                      entered on an account with a password and never verified. To prevent account
+                      takeover, either enter that account&apos;s password or start a fresh account for
+                      this phone.
+                    </p>
+                  </div>
+
+                  <form onSubmit={handleConfirmChallengePassword} className="space-y-3">
+                    <div>
+                      <label className="block font-semibold text-text-primary mb-1">
+                        Existing Account Password
+                      </label>
+                      <div className="relative">
+                        <Lock className="w-3.5 h-3.5 text-text-secondary absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="password"
+                          autoComplete="current-password"
+                          placeholder="Enter account password (X-Account-Password)"
+                          value={challengePassword}
+                          onChange={(e) => setChallengePassword(e.target.value)}
+                          className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-theme-border bg-theme-page text-text-primary focus:outline-none focus:border-theme-accent"
+                        />
+                      </div>
+                    </div>
+
+                    {errorMsg && (
+                      <div className="p-3 rounded-xl border border-theme-danger/40 bg-theme-danger/10 text-theme-danger font-medium flex items-start gap-2">
+                        <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                        <span>{errorMsg}</span>
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={challengeActionBusy}
+                      className="w-full py-2.5 rounded-full bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs transition flex items-center justify-center gap-2 disabled:opacity-50"
+                    >
+                      <LogIn className="w-4 h-4" />
+                      <span>
+                        {challengeActionBusy ? "Verifying..." : "Verify Password & Sign In"}
+                      </span>
+                    </button>
+                  </form>
+
+                  <div className="pt-2 border-t border-theme-border space-y-2">
+                    <button
+                      type="button"
+                      disabled={challengeActionBusy}
+                      onClick={handleClaimNewWhatsappAccount}
+                      className="w-full py-2.5 rounded-xl border border-theme-accent/50 bg-theme-accent/10 text-theme-accent hover:bg-theme-accent/20 font-bold transition disabled:opacity-50"
+                    >
+                      Not your existing account? Create a Brand-New Account
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setChallenge(null);
+                        setPasswordChallengeRequired(false);
+                        setChallengePassword("");
+                        setErrorMsg(null);
+                      }}
+                      className="w-full py-2 rounded-xl border border-theme-border bg-theme-page text-text-secondary hover:text-text-primary font-semibold transition"
+                    >
+                      Use a different phone number
+                    </button>
+                  </div>
+                </div>
+              ) : (
               <div className="space-y-4 text-xs">
                 <div className="p-4 rounded-2xl border border-theme-success/30 bg-theme-success/10 space-y-2">
                   <div className="flex items-center justify-between">
@@ -341,12 +509,17 @@ export default function LoginPage() {
 
                 <button
                   type="button"
-                  onClick={() => setChallenge(null)}
+                  onClick={() => {
+                    setChallenge(null);
+                    setPasswordChallengeRequired(false);
+                    setChallengePassword("");
+                  }}
                   className="w-full py-2 rounded-xl border border-theme-border bg-theme-page text-text-secondary hover:text-text-primary font-semibold transition"
                 >
                   Use a different phone number
                 </button>
               </div>
+              )
             ) : (
               <form onSubmit={handleStartWhatsappSignin} className="space-y-4 text-xs">
                 <div>
